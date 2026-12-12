@@ -65,6 +65,15 @@ export const defaultConfig: Config = {
             tags: ['bot', 'notify'],
             priority: 3
         },
+        pushplus: {
+            enabled: false,
+            token: '',
+            title: 'Microsoft-Bing-Rewards',
+            template: 'txt',
+            channel: '',
+            webhook: '',
+            dailySummary: true
+        },
         webhookLogFilter: {
             enabled: false,
             mode: 'whitelist',

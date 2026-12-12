@@ -1,8 +1,9 @@
 services:
     microsoft-rewards-script:
-        build:
-            context: .
-        image: microsoft-rewards-script:local
+        # 使用本 fork 的 v5 镜像；如需本地构建，注释掉 image 并启用 build。
+        image: ghcr.io/asqw77918/microsoft-bing-rewards:5
+        #build:
+        #    context: .
         container_name: microsoft-rewards-script
         restart: unless-stopped
         stop_grace_period: 60s
@@ -15,17 +16,17 @@ services:
             - path: .env
         environment:
             # ── Scheduler ──────────────────────────────────────
-            TZ: 'America/Toronto'
+            TZ: 'Asia/Shanghai'
             NODE_ENV: 'production'
             # CRON_SCHEDULE is the *initial* default. It will run as default unless changed by the API
             # API schedule changes are saved to ./config/schedule.json, delete
             # that file to revert to the base CRON_SCHEDULE again.
-            CRON_SCHEDULE: '0 7 * * *' # use crontab.guru to customize your schedule
+            CRON_SCHEDULE: '5 16 * * *' # use crontab.guru to customize your schedule
             RUN_ON_START: 'true' # run script immediately on container start
             SKIP_RANDOM_SLEEP: 'false'
-            #MIN_SLEEP_MINUTES: "5"
-            #MAX_SLEEP_MINUTES: "50"
-            #STUCK_PROCESS_TIMEOUT_HOURS: "8"
+            MIN_SLEEP_MINUTES: '5'
+            MAX_SLEEP_MINUTES: '10'
+            STUCK_PROCESS_TIMEOUT_HOURS: '8'
 
             # ── Control API server ──────────────────────────────────
             # API_MODE starts the Control API; it does not select the Rewards task transport.
@@ -53,7 +54,31 @@ services:
             #CONFIG_EXPERIMENTAL_EDGE_BROWSING: 'false'
             # Only enable for a TLS-intercepting proxy whose certificate cannot be trusted normally.
             #CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS: 'false'
-            #... add additional configuration overrides as needed
+
+            # 所有操作的超时时间
+            CONFIG_GLOBAL_TIMEOUT: '45sec'
+            # 激活视觉搜索连续打卡并执行视觉搜索
+            CONFIG_WORKER_VISUAL_SEARCH: 'true'
+            # 随机滚动搜索结果
+            CONFIG_SEARCH_SCROLL_RANDOM: 'true'
+            # 每个搜索结果的停留时间
+            CONFIG_SEARCH_VISIT_TIME: '15sec'
+            # 搜索间隔（保守，防 cooldown）
+            CONFIG_SEARCH_DELAY_MIN: '69sec'
+            CONFIG_SEARCH_DELAY_MAX: '5min'
+            # 阅读文章间隔（默认 6~11 分钟太长，缩短；不建议低于 1min，太短可能不计分）
+            CONFIG_SEARCH_READ_DELAY_MIN: '3min'
+            CONFIG_SEARCH_READ_DELAY_MAX: '7min'
+            # 查询源（美区热搜，无国内核心特性）
+            CONFIG_SEARCH_QUERY_ENGINES: 'google,wikirandom,hackernews,local'
+
+            # ── PushPlus 推送（国内推荐，微信推送，无需翻墙）──
+            # dailySummary=true 时每次运行结束只推送一条汇总简报，设为 false 恢复逐条实时推送
+            CONFIG_PUSHPLUS_ENABLED: 'true'
+            CONFIG_PUSHPLUS_TOKEN: '你的token'
+            CONFIG_PUSHPLUS_TITLE: 'Bing-Rewards奖励日志'
+            CONFIG_PUSHPLUS_TEMPLATE: 'txt' # txt / html / markdown
+            CONFIG_PUSHPLUS_DAILYSUMMARY: 'true'
 
         # ── Control API port mapping ──────────────────────────────
         # Uncomment when API_MODE=true
@@ -66,6 +91,10 @@ services:
             timeout: 5s
             retries: 3
             start_period: 30s
+
+        # 供 compose.watchtower.yaml 识别是否需要自动更新
+        labels:
+            - com.centurylinklabs.watchtower.enable=true
 
         security_opt:
             - no-new-privileges:true

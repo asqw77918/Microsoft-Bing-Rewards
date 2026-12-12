@@ -116,6 +116,17 @@ const WebhookSchema = z.strictObject({
             chatId: z.union([z.string(), z.number()])
         })
         .optional(),
+    pushplus: z
+        .strictObject({
+            enabled: z.boolean().optional(),
+            token: z.string(),
+            title: z.string().optional(),
+            template: z.string().optional(),
+            channel: z.string().optional(),
+            webhook: z.string().optional(),
+            dailySummary: z.boolean().optional()
+        })
+        .optional(),
     webhookLogFilter: LogFilterSchema
 })
 

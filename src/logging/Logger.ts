@@ -1,5 +1,6 @@
 import cluster from 'node:cluster'
 import { sendNotifications } from './Notifications'
+import { collectPushPlusLog, pushPlusDailySummary, pushPlusEnabled } from './PushPlus'
 import type { BotContext } from '../core/BotContext'
 import { errorDiagnostic } from '../util/ErrorDiagnostic'
 import type { LogFilter } from '../config/Config'
@@ -20,6 +21,7 @@ export interface IpcLog {
     content: string
     level: LogLevel
     color?: LogColor
+    webhook?: boolean
 }
 
 function platformText(platform: Platform): 'MAIN' | 'MOBILE' | 'DESKTOP' {
@@ -126,19 +128,33 @@ export class Logger {
             writeConsoleLog(level, cleanMsg, logColor)
         }
 
-        if (!webhookAllowed || level === 'debug') return
+        if (level === 'debug') return
+
+        const pushplus = config.webhook.pushplus
+        const summaryMode = pushPlusDailySummary(pushplus)
+        const pushplusEnabled = pushPlusEnabled(pushplus)
+
+        // PushPlus 运行简报：收集所有非 debug 日志，不受 webhookLogFilter 限制，
+        // 否则汇总可能只剩 0 条日志。
+        if (summaryMode) {
+            if (cluster.isPrimary) collectPushPlusLog(level, cleanMsg)
+            else process.send?.({ __ipcLog: { content: cleanMsg, level, color: logColor, webhook: webhookAllowed } })
+        }
+
+        if (!webhookAllowed) return
 
         const hasWebhook = Boolean(
             (config.webhook.discord?.enabled && config.webhook.discord.url) ||
             (config.webhook.ntfy?.enabled && config.webhook.ntfy.url) ||
-            (config.webhook.telegram?.enabled && config.webhook.telegram.botToken && config.webhook.telegram.chatId)
+            (config.webhook.telegram?.enabled && config.webhook.telegram.botToken && config.webhook.telegram.chatId) ||
+            (pushplusEnabled && !summaryMode)
         )
         if (!hasWebhook) return
 
         if (cluster.isPrimary) {
             void sendNotifications(config.webhook, cleanMsg, level, logColor)
-        } else {
-            process.send?.({ __ipcLog: { content: cleanMsg, level, color: logColor } })
+        } else if (!summaryMode) {
+            process.send?.({ __ipcLog: { content: cleanMsg, level, color: logColor, webhook: true } })
         }
     }
 

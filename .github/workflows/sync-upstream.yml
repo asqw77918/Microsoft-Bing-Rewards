@@ -1,0 +1,146 @@
+name: Sync Upstream
+
+# v4: 迁移到上游 v5 架构后，固定同步上游 v5 分支，并让 .github/workflows 永远保留本仓库版本。
+#     历史背景：上游在 2026-10-31 发布 v5.0.0 并把默认分支从 v4 切到 v5（架构重写），
+#     旧逻辑探测默认分支后把 v5 合进本仓库 v4，提交里带上了 .github/workflows 改动，
+#     而 GITHUB_TOKEN（仅 contents: write）无权推送工作流文件，导致 push 被拒、同步连续失败。
+#     迁移后本仓库 v5 分支与上游 v5 同源，同步目标固定为 v5；工作流文件始终以本仓库为准。
+
+on:
+    schedule:
+        # 每天 UTC 03:17 运行（北京时间 11:17），可自行调整
+        - cron: '17 3 * * *'
+    # 支持手动触发：Actions 页面点 "Run workflow"
+    workflow_dispatch:
+
+permissions:
+    contents: write
+    pull-requests: write
+
+env:
+    # 上游仓库地址（fork 的原始仓库），如有变动请修改这里
+    UPSTREAM_REPO: https://github.com/TheNetsky/Microsoft-Rewards-Script.git
+    # 本 fork 所跟踪的上游分支，固定为 v5（不再自动探测上游默认分支）
+    UPSTREAM_BRANCH: v5
+    # 同步目标分支（本仓库 v5 线）
+    BASE_BRANCH: v5
+
+jobs:
+    sync:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout fork
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  ref: ${{ env.BASE_BRANCH }}
+
+            - name: Configure git
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            # ---------- 第一步：用 ours 策略手动合并，并推送同步分支 ----------
+            - name: Manual merge favoring local custom changes (ours)
+              id: merge
+              run: |
+                  git remote add upstream "$UPSTREAM_REPO"
+                  git fetch --prune upstream
+
+                  # 固定使用 env 中声明的上游分支，不再用 `git remote show` 探测上游默认分支
+                  if ! git rev-parse --verify --quiet "upstream/${{ env.UPSTREAM_BRANCH }}" > /dev/null; then
+                    echo "::error::上游仓库不存在 ${{ env.UPSTREAM_BRANCH }} 分支，无法同步"
+                    exit 1
+                  fi
+
+                  # 上游默认分支若已变更，仅告警，不改变同步目标
+                  DEFAULT_BRANCH=$(git ls-remote --symref upstream HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
+                  if [ -n "$DEFAULT_BRANCH" ] && [ "$DEFAULT_BRANCH" != "${{ env.UPSTREAM_BRANCH }}" ]; then
+                    echo "::warning::上游默认分支已变为 $DEFAULT_BRANCH，本流程仍固定同步 ${{ env.UPSTREAM_BRANCH }}"
+                  fi
+
+                  SYNC_BRANCH="upstream-sync/$(date +%Y%m%d)"
+                  git checkout -B "$SYNC_BRANCH" "origin/${{ env.BASE_BRANCH }}"
+
+                  # -X ours：冲突的代码块优先保留本仓库（自定义修改）版本，非冲突部分照常合入上游更新。
+                  # --no-commit：先不生成提交，便于把 .github/workflows 还原为本仓库版本后再统一提交。
+                  git merge --no-commit -X ours "upstream/${{ env.UPSTREAM_BRANCH }}" || true
+
+                  # 处理 -X ours 无法自动解决的残余冲突（如 modify/delete），一律以本仓库版本为准。
+                  # 注意：必须先把冲突列表读入变量再遍历，不能用 `git diff | while ...`，
+                  # 否则 git diff 与循环内的 git 命令并发运行会争用 .git/index.lock 导致失败。
+                  mapfile -t CONFLICTED < <(git diff --name-only --diff-filter=U)
+                  for file in "${CONFLICTED[@]}"; do
+                    git checkout --ours -- "$file" 2>/dev/null || true
+                    git add -A -- "$file" 2>/dev/null || true
+                    if git ls-files -u -- "$file" | grep -q .; then
+                      # 本仓库已删除的文件，删除以完成冲突标记
+                      git rm -q -f -- "$file"
+                    fi
+                  done
+
+                  # .github/workflows 始终保留本仓库（基线分支）版本：
+                  # 1) GITHUB_TOKEN 只有 contents: write，无 workflows 权限，推送含工作流文件改动的提交会被拒；
+                  # 2) 避免上游 CI 配置覆盖本 fork 的同步/发布流程。
+                  git rm -r -q --cached --ignore-unmatch .github/workflows
+                  rm -rf .github/workflows
+                  git checkout "origin/${{ env.BASE_BRANCH }}" -- .github/workflows
+                  git add -A
+
+                  # 兜底：仍有未解决冲突时直接失败，避免推送空同步分支把问题掩盖成 “成功”
+                  if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+                    echo "::error::仍有未解决的合并冲突，终止同步"
+                    git diff --name-only --diff-filter=U
+                    exit 1
+                  fi
+
+                  if [ -z "$(git status --porcelain)" ]; then
+                    echo "上游无新提交，跳过同步"
+                    echo "branch=" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+
+                  git commit -m "chore: sync upstream ${{ env.UPSTREAM_BRANCH }} $(date -u +%Y-%m-%d)"
+
+                  # 只覆盖当天的自动化临时分支，不使用 force push
+                  if git ls-remote --exit-code --heads origin "$SYNC_BRANCH" > /dev/null 2>&1; then
+                    git push origin --delete "$SYNC_BRANCH"
+                  fi
+                  git push origin "$SYNC_BRANCH"
+                  echo "branch=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+
+            # ---------- 第二步：同步分支可快进时，自动合并到基线分支并推送 ----------
+            - name: Auto merge to base when fast-forward possible
+              id: ffauto
+              if: steps.merge.outputs.branch != ''
+              env:
+                  SYNC_BRANCH: ${{ steps.merge.outputs.branch }}
+              run: |
+                  git fetch origin
+                  set +e
+                  git merge-base --is-ancestor "origin/${{ env.BASE_BRANCH }}" "$SYNC_BRANCH"
+                  CAN_FF=$?
+                  set -e
+                  if [ "$CAN_FF" -eq 0 ]; then
+                    echo "LOG: Sync branch is a descendant of ${{ env.BASE_BRANCH }}, auto fast-forward merging."
+                    git checkout -B "${{ env.BASE_BRANCH }}" "$SYNC_BRANCH"
+                    git push origin "${{ env.BASE_BRANCH }}"
+                    echo "result=auto-merged" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "LOG: Base branch has diverged from sync branch, requires review."
+                    echo "result=needs-review" >> "$GITHUB_OUTPUT"
+                  fi
+
+            # ---------- 第三步：基线分支已分歧、无法自动合并时，开 PR 人工复核 ----------
+            - name: Create Pull Request for review
+              if: steps.merge.outputs.branch != '' && steps.ffauto.outputs.result == 'needs-review'
+              env:
+                  GH_TOKEN: ${{ secrets.SYNC_PAT || github.token }}
+                  SYNC_BRANCH: ${{ steps.merge.outputs.branch }}
+              run: |
+                  gh pr create \
+                    --title "chore: sync upstream $(date +%Y-%m-%d)" \
+                    --body "自动同步上游 ${{ env.UPSTREAM_BRANCH }} 分支更新。基线分支已与同步分支分歧，冲突部分已按【保留本仓库自定义修改】策略（ours）自动解决，请人工复核后合并。" \
+                    --head "$SYNC_BRANCH" \
+                    --base "${{ env.BASE_BRANCH }}" \
+                  || echo "PR 可能已存在，跳过创建"
