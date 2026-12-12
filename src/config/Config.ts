@@ -84,6 +84,7 @@ export interface ConfigWebhook {
     discord?: WebhookDiscordConfig
     ntfy?: WebhookNtfyConfig
     telegram?: WebhookTelegramConfig
+    pushplus?: WebhookPushPlusConfig
     webhookLogFilter: LogFilter
 }
 
@@ -114,4 +115,14 @@ export interface WebhookTelegramConfig {
     enabled?: boolean
     botToken: string
     chatId: string | number
+}
+
+export interface WebhookPushPlusConfig {
+    enabled?: boolean
+    token: string
+    title?: string
+    template?: string // 'txt' | 'html' | 'json' | 'markdown'
+    channel?: string // e.g. 'wechat', 'email', 'webhook'
+    webhook?: string // custom webhook URL for channel=webhook
+    dailySummary?: boolean // 运行简报模式：收集本次运行日志，结束时汇总为一条推送（默认 true）
 }

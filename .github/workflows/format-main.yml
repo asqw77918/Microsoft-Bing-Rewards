@@ -1,0 +1,103 @@
+name: Formatting Repair
+
+# fork 自定义：代码合入后自动生成 prettier 修复 PR；无法创建 PR 时退化为直接提交。
+on:
+    push:
+        branches:
+            - v4
+            - v5
+            - v3
+    workflow_dispatch:
+
+concurrency:
+    group: formatting-repair-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: write
+    pull-requests: write
+
+jobs:
+    create-formatting-pr:
+        name: Create formatting repair PR
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci --include=dev --ignore-scripts
+
+            - name: Apply formatting
+              run: npm run format
+
+            - name: Detect formatting changes
+              id: formatting
+              shell: bash
+              run: |
+                  if git diff --quiet; then
+                    echo "changed=false" >> "$GITHUB_OUTPUT"
+                    echo "No formatting repair is required." >> "$GITHUB_STEP_SUMMARY"
+                  else
+                    echo "changed=true" >> "$GITHUB_OUTPUT"
+                    echo "Formatting changes were found; creating or updating the repair pull request." >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+            - name: Create or update formatting pull request
+              id: create_pr
+              if: steps.formatting.outputs.changed == 'true'
+              uses: peter-evans/create-pull-request@v8.1.1
+              with:
+                  token: ${{ secrets.GITHUB_TOKEN }}
+                  base: ${{ github.ref_name }}
+                  branch: chore/automated-formatting-${{ github.ref_name }}
+                  delete-branch: true
+                  commit-message: 'style: apply automated formatting'
+                  committer: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+                  author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+                  title: 'style: apply automated formatting'
+                  body: |
+                      Automated formatting repair generated after changes reached `${{ github.ref_name }}`.
+
+                      This pull request only contains changes produced by `npm run format`.
+              continue-on-error: true
+
+            - name: Fallback direct commit (if PR creation is unavailable)
+              if: steps.formatting.outputs.changed == 'true' && steps.create_pr.outcome == 'failure'
+              shell: bash
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add -A
+                  if git diff --cached --quiet; then
+                    echo "No formatting changes to commit (already handled by the pull request step)." >> "$GITHUB_STEP_SUMMARY"
+                    exit 0
+                  fi
+                  git commit -m 'style: apply automated formatting'
+                  git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:"${{ github.ref_name }}"
+                  {
+                    echo
+                    echo "Formatting was applied via direct commit to \`${{ github.ref_name }}\` (PR creation unavailable — enable \"Allow GitHub Actions to create and approve pull requests\" in repository settings to use PR-based repair)."
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Report formatting pull request
+              if: steps.create_pr.outputs.pull-request-url != ''
+              shell: bash
+              env:
+                  PULL_REQUEST_URL: ${{ steps.create_pr.outputs.pull-request-url }}
+                  PULL_REQUEST_OPERATION: ${{ steps.create_pr.outputs.pull-request-operation }}
+              run: |
+                  {
+                    echo
+                    echo "Formatting pull request $PULL_REQUEST_OPERATION: $PULL_REQUEST_URL"
+                  } >> "$GITHUB_STEP_SUMMARY"

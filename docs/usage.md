@@ -444,16 +444,18 @@ A match in any level, keyword or regex rule counts. Debug console output still r
 
 Set each service under `webhook`.
 
-Environment names use `CONFIG_DISCORD_*`, `CONFIG_TELEGRAM_*` or `CONFIG_NTFY_*`; see the examples below.
+Environment names use `CONFIG_DISCORD_*`, `CONFIG_TELEGRAM_*`, `CONFIG_NTFY_*` or `CONFIG_PUSHPLUS_*`; see the examples below.
 
-| Service    | Enable and configure            | Optional fields                               |
-| ---------- | ------------------------------- | --------------------------------------------- |
-| `discord`  | `enabled`, `url`                | -                                             |
-| `telegram` | `enabled`, `botToken`, `chatId` | -                                             |
-| `ntfy`     | `enabled`, `url`                | `topic`, `token`, `title`, `tags`, `priority` |
+| Service    | Enable and configure            | Optional fields                                           |
+| ---------- | ------------------------------- | --------------------------------------------------------- |
+| `discord`  | `enabled`, `url`                | -                                                         |
+| `telegram` | `enabled`, `botToken`, `chatId` | -                                                         |
+| `ntfy`     | `enabled`, `url`                | `topic`, `token`, `title`, `tags`, `priority`             |
+| `pushplus` | `enabled`, `token`              | `title`, `template`, `channel`, `webhook`, `dailySummary` |
 
 - All services are disabled by default.
 - ntfy defaults: title `Microsoft-Rewards-Script`, tags `["bot", "notify"]`, priority `3` on a `1–5` scale.
+- pushplus (国内微信推送): `dailySummary` defaults to `true`, which sends one folded run summary (账号统计 + 异常摘要) at the end of a run instead of one message per log line. Set it to `false` for real-time per-message pushes.
 - Technical debug output is kept out of notification webhooks.
 
 Example Discord settings:
@@ -486,6 +488,11 @@ CONFIG_TELEGRAM_CHATID=your-chat-id
 CONFIG_NTFY_ENABLED=true
 CONFIG_NTFY_URL=https://ntfy.sh
 CONFIG_NTFY_TOPIC=your-topic
+
+CONFIG_PUSHPLUS_ENABLED=true
+CONFIG_PUSHPLUS_TOKEN=your-pushplus-token
+CONFIG_PUSHPLUS_TITLE=Bing-Rewards奖励日志
+CONFIG_PUSHPLUS_DAILYSUMMARY=true
 ```
 
 ### Environment overrides

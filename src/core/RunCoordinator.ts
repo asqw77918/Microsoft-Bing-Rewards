@@ -12,6 +12,7 @@ import { loadResolvedRegion } from '../session/SessionStore'
 import { resolveAccountLocale } from '../util/Locale'
 import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
+import { collectPushPlusLog, pushPlusDailySummary, sendPushPlusSummary } from '../logging/PushPlus'
 import { flushRunResources } from './ProcessLifecycle'
 import { logExecutionMode } from './ExecutionModeLog'
 import { AccountRunner } from './AccountRunner'
@@ -66,6 +67,7 @@ export class RunCoordinator {
 
         if (!accountChunks.length) {
             logRunResult(this.bot.logger, this.accounts.length, [], runStartTime, this.bot.cancellation.signal.aborted)
+            await sendPushPlusSummary(this.bot.config.webhook.pushplus, [])
             await flushRunResources()
             process.exitCode = this.bot.cancellation.signal.aborted ? 143 : 0
             return
@@ -125,6 +127,7 @@ export class RunCoordinator {
                     hadWorkerFailure || this.bot.cancellation.signal.aborted
                 )
 
+                await sendPushPlusSummary(this.bot.config.webhook.pushplus, allAccountStats)
                 await flushRunResources()
 
                 cluster.removeListener('exit', exitListener)
@@ -164,7 +167,8 @@ export class RunCoordinator {
                     const { webhook } = this.bot.config
                     const { content, level, color } = log
 
-                    void sendNotifications(webhook, content, level, color)
+                    if (pushPlusDailySummary(webhook.pushplus)) collectPushPlusLog(level, content)
+                    if (log.webhook !== false) void sendNotifications(webhook, content, level, color)
                 }
             })
         }
@@ -377,6 +381,7 @@ export class RunCoordinator {
                 this.bot.cancellation.signal.aborted
             )
 
+            await sendPushPlusSummary(this.bot.config.webhook.pushplus, accountStats)
             await flushRunResources()
             process.exitCode = this.bot.cancellation.signal.aborted ? 143 : 0
         }
