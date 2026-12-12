@@ -185,9 +185,12 @@ jobs:
                   RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
                   PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
               run: |
-                  args=("$RELEASE_TAG" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes --latest=false)
+                  args=("$RELEASE_TAG" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes)
                   if [ "$PRERELEASE" = 'true' ]; then
-                    args+=(--prerelease)
+                    # 预发布不能作为 Latest，保持 opt-out 的显式写法。
+                    args+=(--prerelease --latest=false)
+                  else
+                    args+=(--latest)
                   fi
                   gh release create "${args[@]}"
             - name: Update only this major's stable Docker channel
