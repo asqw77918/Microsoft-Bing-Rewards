@@ -1,6 +1,9 @@
 name: Sync Upstream
 
-# v2: force re-registration of this workflow in this repository
+# v3: 固定同步上游 v4 分支（不再自动使用上游默认分支），并让 .github/workflows 永远保留本仓库版本。
+#     上游在 2026-10-31 发布 v5.0.0 并把默认分支从 v4 切到 v5（架构重写：315 个文件、+29k/-27k），
+#     原逻辑探测默认分支后把 v5 合进 v4，提交里带上了 .github/workflows 改动，
+#     而 GITHUB_TOKEN（仅 contents: write）无权推送工作流文件，导致 push 被拒、同步连续失败。
 
 on:
   schedule:
@@ -16,6 +19,8 @@ permissions:
 env:
   # 上游仓库地址（fork 的原始仓库），如有变动请修改这里
   UPSTREAM_REPO: https://github.com/TheNetsky/Microsoft-Rewards-Script.git
+  # 本 fork 所跟踪的上游分支，固定为 v4（上游 v5 是整架构重写，不能与 v4 自动合并）
+  UPSTREAM_BRANCH: v4
   # 同步目标分支（本仓库主分支，该 fork 默认分支为 v4）
   BASE_BRANCH: v4
 
@@ -34,58 +39,68 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # ---------- 第一步：走 GitHub 官方 merge-upstream API（干净合并时直接完成） ----------
-      - name: Try GitHub merge-upstream API (clean fast path)
-        id: api
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_PAT }}
-        run: |
-          set +e
-          output=$(gh api repos/${{ github.repository }}/merge-upstream -f branch=${{ env.BASE_BRANCH }} 2>&1)
-          code=$?
-          echo "$output"
-          if [ $code -eq 0 ]; then
-            # 干净合并，API 已直接推送到本仓库，任务结束
-            echo "result=clean" >> "$GITHUB_OUTPUT"
-          else
-            # 存在冲突（409），进入手动合并流程
-            echo "result=conflict" >> "$GITHUB_OUTPUT"
-          fi
-
-      # ---------- 第二步：有冲突时，用 ours 策略手动合并并推送同步分支 ----------
+      # ---------- 第一步：用 ours 策略手动合并，并推送同步分支 ----------
       - name: Manual merge favoring local custom changes (ours)
-        if: steps.api.outputs.result == 'conflict'
         run: |
           git remote add upstream "$UPSTREAM_REPO"
-          git fetch upstream
+          git fetch --prune upstream
 
-          # 上游默认分支名探测（main 或 master）
-          UPSTREAM_BRANCH=$(git remote show upstream | awk '/HEAD branch/ {print $NF}')
-          echo "Upstream default branch: $UPSTREAM_BRANCH"
+          # 固定使用 env 中声明的上游分支，不再用 `git remote show` 探测上游默认分支
+          # （上游默认分支切到 v5 后，探测结果会把 v5 重写合进本仓库 v4）
+          if ! git rev-parse --verify --quiet "upstream/${{ env.UPSTREAM_BRANCH }}" > /dev/null; then
+            echo "::error::上游仓库不存在 ${{ env.UPSTREAM_BRANCH }} 分支，无法同步"
+            exit 1
+          fi
+
+          # 上游默认分支若已变更，仅告警，不改变同步目标
+          DEFAULT_BRANCH=$(git ls-remote --symref upstream HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
+          if [ -n "$DEFAULT_BRANCH" ] && [ "$DEFAULT_BRANCH" != "${{ env.UPSTREAM_BRANCH }}" ]; then
+            echo "::warning::上游默认分支已变为 $DEFAULT_BRANCH，本流程仍固定同步 ${{ env.UPSTREAM_BRANCH }}"
+          fi
 
           SYNC_BRANCH="upstream-sync/$(date +%Y%m%d)"
-          git checkout -B "$SYNC_BRANCH" origin/${{ env.BASE_BRANCH }}
+          git checkout -B "$SYNC_BRANCH" "origin/${{ env.BASE_BRANCH }}"
 
           # -X ours：冲突的代码块优先保留本仓库（自定义修改）版本，非冲突部分照常合入上游更新
-          git merge -X ours "upstream/$UPSTREAM_BRANCH" --no-edit || true
+          git merge -X ours "upstream/${{ env.UPSTREAM_BRANCH }}" --no-edit || true
 
-          # 处理 -X ours 无法自动解决的残余冲突（如 modify/delete），一律以本仓库版本为准
-          CONFLICTED=$(git diff --name-only --diff-filter=U)
-          if [ -n "$CONFLICTED" ]; then
-            echo "$CONFLICTED" | xargs -r git checkout --ours -- 2>/dev/null || true
-            echo "$CONFLICTED" | xargs -r git add --
-            # 本仓库已删除的文件，checkout --ours 会失败，直接删除完成冲突标记
-            git diff --name-only --diff-filter=U | xargs -r git rm -f --
+          # 处理 -X ours 无法自动解决的残余冲突（如 modify/delete），一律以本仓库版本为准。
+          # 注意：必须先把冲突列表读入变量再遍历，不能用 `git diff | while ...`，
+          # 否则 git diff 与循环内的 git 命令并发运行会争用 .git/index.lock 导致失败。
+          mapfile -t CONFLICTED < <(git diff --name-only --diff-filter=U)
+          for file in "${CONFLICTED[@]}"; do
+            git checkout --ours -- "$file" 2>/dev/null || true
+            git add -A -- "$file" 2>/dev/null || true
+            if git ls-files -u -- "$file" | grep -q .; then
+              # 本仓库已删除的文件，删除以完成冲突标记
+              git rm -q -f -- "$file"
+            fi
+          done
+
+          # .github/workflows 始终保留本仓库版本：
+          # 1) GITHUB_TOKEN 只有 contents: write，无 workflows 权限，推送含工作流文件改动的提交会被拒；
+          # 2) 避免上游 CI 配置覆盖本 fork 的同步/发布流程。
+          if ! git diff --quiet HEAD -- .github/workflows; then
+            echo "上游改动了 .github/workflows，保留本仓库版本"
+            git rm -r -q --cached --ignore-unmatch .github/workflows
+            git checkout HEAD -- .github/workflows
           fi
+
+          # 兜底：仍有未解决冲突时直接失败，避免推送空同步分支把问题掩盖成 “成功”
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "::error::仍有未解决的合并冲突，终止同步"
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+
           git commit --no-edit || echo "Nothing to commit"
 
           git push -f origin "$SYNC_BRANCH"
           echo "SYNC_BRANCH=$SYNC_BRANCH" >> "$GITHUB_ENV"
 
-      # ---------- 第三步：同步分支可快进时，自动合并到主分支并推送（触发 release） ----------
+      # ---------- 第二步：同步分支可快进时，自动合并到主分支并推送（触发 release） ----------
       - name: Auto merge to base when fast-forward possible
         id: ffauto
-        if: steps.api.outputs.result == 'conflict'
         run: |
           git fetch origin
           set +e
@@ -102,9 +117,9 @@ jobs:
             echo "result=needs-review" >> "$GITHUB_OUTPUT"
           fi
 
-      # ---------- 第四步：主分支已分歧、无法自动合并时，开 PR 人工复核 ----------
+      # ---------- 第三步：主分支已分歧、无法自动合并时，开 PR 人工复核 ----------
       - name: Create Pull Request for review
-        if: steps.api.outputs.result == 'conflict' && steps.ffauto.outputs.result == 'needs-review'
+        if: steps.ffauto.outputs.result == 'needs-review'
         env:
           GH_TOKEN: ${{ secrets.SYNC_PAT }}
         run: |
