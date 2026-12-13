@@ -262,22 +262,22 @@ Defaults below come from the built-in configuration. Environment columns work in
 
 ### General
 
-| Setting                     | Default       | Purpose                                                   | Environment override                                    |
-| --------------------------- | ------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| `rewardsMode`               | `"browser"`   | Rendered controls or `"api"` HTTP tasks.                  | `CONFIG_REWARDS_MODE`                                   |
-| `sessionPath`               | `"sessions"`  | Saved-session directory.                                  | -                                                       |
-| `headless`                  | `false`       | Hide the browser window.                                  | `CONFIG_HEADLESS`                                       |
-| `clusters`                  | `1`           | Concurrent accounts; positive whole number.               | `CONFIG_CLUSTERS`                                       |
-| `accountDelay`              | `1min–3min`   | Gap between sequential accounts.                          | `CONFIG_ACCOUNT_DELAY_MIN` / `CONFIG_ACCOUNT_DELAY_MAX` |
-| `taskDelay`                 | `15sec–30sec` | Gap between individual reward tasks.                      | `CONFIG_TASK_DELAY_MIN` / `CONFIG_TASK_DELAY_MAX`       |
-| `globalTimeout`             | `"30sec"`     | Browser actions and account-data request budget.          | `CONFIG_GLOBAL_TIMEOUT`                                 |
-| `ensureStreakProtection`    | `true`        | Enable available streak protection.                       | `CONFIG_ENSURE_STREAK_PROTECTION`                       |
-| `autoClaimPunchcardRewards` | `false`       | Claim completed punchcard rewards automatically.          | `CONFIG_AUTO_CLAIM_PUNCHCARD_REWARDS`                   |
-| `continueOnBotWarning`      | `false`       | Allow continuing after an explicit Microsoft bot warning. | `CONFIG_CONTINUE_ON_BOT_WARNING`                        |
-| `skipNonPointTasks`         | `true`        | Skip activities with no advertised points.                | `CONFIG_SKIP_NON_POINT_TASKS`                           |
-| `searchOnBingLocalQueries`  | `false`       | Use bundled Explore on Bing queries.                      | `CONFIG_SEARCH_ON_BING_LOCAL`                           |
-| `debugLogs`                 | `false`       | Extra diagnostic output.                                  | `CONFIG_DEBUG_LOGS`                                     |
-| `errorDiagnostics`          | `false`       | Save available sanitized diagnostics.                     | `CONFIG_ERROR_DIAGNOSTICS`                              |
+| Setting                                             | Default       | Purpose                                                   | Environment override                                    |
+| --------------------------------------------------- | ------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| `rewardsMode`（奖励执行模式）                       | `"browser"`   | Rendered controls or `"api"` HTTP tasks.                  | `CONFIG_REWARDS_MODE`                                   |
+| `sessionPath`（会话目录）                           | `"sessions"`  | Saved-session directory.                                  | -                                                       |
+| `headless`（无头模式）                              | `false`       | Hide the browser window.                                  | `CONFIG_HEADLESS`                                       |
+| `clusters`（并发簇数）                              | `1`           | Concurrent accounts; positive whole number.               | `CONFIG_CLUSTERS`                                       |
+| `accountDelay`（账号间隔）                          | `1min–3min`   | Gap between sequential accounts.                          | `CONFIG_ACCOUNT_DELAY_MIN` / `CONFIG_ACCOUNT_DELAY_MAX` |
+| `taskDelay`（任务间隔）                             | `15sec–30sec` | Gap between individual reward tasks.                      | `CONFIG_TASK_DELAY_MIN` / `CONFIG_TASK_DELAY_MAX`       |
+| `globalTimeout`（全局超时）                         | `"30sec"`     | Browser actions and account-data request budget.          | `CONFIG_GLOBAL_TIMEOUT`                                 |
+| `ensureStreakProtection`（连续打卡保护）            | `true`        | Enable available streak protection.                       | `CONFIG_ENSURE_STREAK_PROTECTION`                       |
+| `autoClaimPunchcardRewards`（自动领取打卡卡奖励）   | `false`       | Claim completed punchcard rewards automatically.          | `CONFIG_AUTO_CLAIM_PUNCHCARD_REWARDS`                   |
+| `continueOnBotWarning`（机器人警告后继续）          | `false`       | Allow continuing after an explicit Microsoft bot warning. | `CONFIG_CONTINUE_ON_BOT_WARNING`                        |
+| `skipNonPointTasks`（跳过无积分任务）               | `true`        | Skip activities with no advertised points.                | `CONFIG_SKIP_NON_POINT_TASKS`                           |
+| `searchOnBingLocalQueries`（Bing 探索使用本地查询） | `false`       | Use bundled Explore on Bing queries.                      | `CONFIG_SEARCH_ON_BING_LOCAL`                           |
+| `debugLogs`（调试日志）                             | `false`       | Extra diagnostic output.                                  | `CONFIG_DEBUG_LOGS`                                     |
+| `errorDiagnostics`（错误诊断）                      | `false`       | Save available sanitized diagnostics.                     | `CONFIG_ERROR_DIAGNOSTICS`                              |
 
 Streak protection is checked once per account over the API in both modes. If it cannot be enabled
 or verified, including when no protection days remain, a warning is recorded and other tasks continue.
@@ -295,20 +295,20 @@ or verified, including when no protection days remain, a warning is recorded and
 
 Set these fields inside `workers`. Enabled workers run when supported by the account.
 
-| Worker                 | Default | Activity                       | Environment override                 |
-| ---------------------- | ------- | ------------------------------ | ------------------------------------ |
-| `doDailySet`           | `true`  | Daily Set items.               | `CONFIG_WORKER_DAILY_SET`            |
-| `doMorePromotions`     | `true`  | Additional promotions.         | `CONFIG_WORKER_MORE_PROMOTIONS`      |
-| `doPunchCards`         | `true`  | Punchcard steps.               | `CONFIG_WORKER_PUNCH_CARDS`          |
-| `doClaimBonusPoints`   | `true`  | Claim available bonus points.  | `CONFIG_WORKER_CLAIM_BONUS_POINTS`   |
-| `doAppPromotions`      | `true`  | App-platform promotions.       | `CONFIG_WORKER_APP_PROMOTIONS`       |
-| `doDailyCheckIn`       | `true`  | Daily Check-In.                | `CONFIG_WORKER_DAILY_CHECKIN`        |
-| `doReadToEarn`         | `true`  | Read to Earn articles.         | `CONFIG_WORKER_READ_TO_EARN`         |
-| `doDesktopSearch`      | `true`  | Desktop search quota.          | `CONFIG_WORKER_DESKTOP_SEARCH`       |
-| `doMobileSearch`       | `true`  | Mobile search quota.           | `CONFIG_WORKER_MOBILE_SEARCH`        |
-| `doBonusSearches`      | `false` | Bonus search offers.           | `CONFIG_WORKER_BONUS_SEARCHES`       |
-| `doActivateSearchPerk` | `true`  | Search-perk activation.        | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
-| `doVisualSearch`       | `false` | Visual Search streak activity. | `CONFIG_WORKER_VISUAL_SEARCH`        |
+| Worker                                 | Default | Activity                       | Environment override                 |
+| -------------------------------------- | ------- | ------------------------------ | ------------------------------------ |
+| `doDailySet`（每日任务集）             | `true`  | Daily Set items.               | `CONFIG_WORKER_DAILY_SET`            |
+| `doMorePromotions`（更多促销活动）     | `true`  | Additional promotions.         | `CONFIG_WORKER_MORE_PROMOTIONS`      |
+| `doPunchCards`（打卡卡任务）           | `true`  | Punchcard steps.               | `CONFIG_WORKER_PUNCH_CARDS`          |
+| `doClaimBonusPoints`（领取奖励积分）   | `true`  | Claim available bonus points.  | `CONFIG_WORKER_CLAIM_BONUS_POINTS`   |
+| `doAppPromotions`（App 平台促销）      | `true`  | App-platform promotions.       | `CONFIG_WORKER_APP_PROMOTIONS`       |
+| `doDailyCheckIn`（每日签到）           | `true`  | Daily Check-In.                | `CONFIG_WORKER_DAILY_CHECKIN`        |
+| `doReadToEarn`（阅读赚积分）           | `true`  | Read to Earn articles.         | `CONFIG_WORKER_READ_TO_EARN`         |
+| `doDesktopSearch`（桌面端搜索）        | `true`  | Desktop search quota.          | `CONFIG_WORKER_DESKTOP_SEARCH`       |
+| `doMobileSearch`（移动端搜索）         | `true`  | Mobile search quota.           | `CONFIG_WORKER_MOBILE_SEARCH`        |
+| `doBonusSearches`（额外奖励搜索）      | `false` | Bonus search offers.           | `CONFIG_WORKER_BONUS_SEARCHES`       |
+| `doActivateSearchPerk`（激活搜索特权） | `true`  | Search-perk activation.        | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
+| `doVisualSearch`（视觉搜索）           | `false` | Visual Search streak activity. | `CONFIG_WORKER_VISUAL_SEARCH`        |
 
 Daily Check-In runs once per account before Read to Earn. A fresh streak/promotion check skips
 completed check-ins, including after a restart; completion is verified from refreshed state or balance.
@@ -317,29 +317,29 @@ Bonus claims are submitted only when a positive claimable total is known. Browse
 
 Inside `activities`:
 
-| Setting        | Default | Controls                    | Environment override             |
-| -------------- | ------- | --------------------------- | -------------------------------- |
-| `urlReward`    | `true`  | URL-reward activities.      | `CONFIG_ACTIVITY_URL_REWARD`     |
-| `searchOnBing` | `true`  | Explore on Bing activities. | `CONFIG_ACTIVITY_SEARCH_ON_BING` |
+| Setting                         | Default | Controls                    | Environment override             |
+| ------------------------------- | ------- | --------------------------- | -------------------------------- |
+| `urlReward`（URL 奖励活动）     | `true`  | URL-reward activities.      | `CONFIG_ACTIVITY_URL_REWARD`     |
+| `searchOnBing`（Bing 探索活动） | `true`  | Explore on Bing activities. | `CONFIG_ACTIVITY_SEARCH_ON_BING` |
 
 ### Search settings
 
 Set these fields inside `searchSettings`.
 
-| Setting                   | Default                                              | Purpose                                                         | Environment override                                            |
-| ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| `parallelSearching`       | `true`                                               | Overlap desktop and mobile work.                                | `CONFIG_SEARCH_PARALLEL`                                        |
-| `searchDelay`             | `30sec–1min`                                         | Gap between searches.                                           | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
-| `readDelay`               | `30sec–1min`                                         | Article-reading pause.                                          | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
-| `maxSearchOnBingAttempts` | `3`                                                  | Explore searches per offer; positive whole number.              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
-| `maxBonusSearches`        | `110`                                                | Bonus search ceiling; `0` disables, maximum `1000`.             | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
-| `runOnZeroPoints`         | `false`                                              | Allow bounded searches when no search points remain.            | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
-| `clusterSearch`           | `true`                                               | Add related Bing suggestions to each topic.                     | `CONFIG_SEARCH_CLUSTER`                                         |
-| `useAccountLocale`        | `true`                                               | Prefer query language/country derived from the account country. | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
-| `queryEngines`            | `["google", "local", "wikipedia", "rss.googleNews"]` | Topic sources; at least one.                                    | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
-| `scrollRandomResults`     | `false`                                              | Optional results-page scrolling in browser mode.                | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
-| `clickRandomResults`      | `false`                                              | Optional result visits in browser mode.                         | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
-| `searchResultVisitTime`   | `"10sec"`                                            | Time spent on an optional result visit.                         | `CONFIG_SEARCH_VISIT_TIME`                                      |
+| Setting                                            | Default                                              | Purpose                                                         | Environment override                                            |
+| -------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| `parallelSearching`（并行搜索）                    | `true`                                               | Overlap desktop and mobile work.                                | `CONFIG_SEARCH_PARALLEL`                                        |
+| `searchDelay`（搜索间隔）                          | `30sec–1min`                                         | Gap between searches.                                           | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
+| `readDelay`（阅读间隔）                            | `30sec–1min`                                         | Article-reading pause.                                          | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
+| `maxSearchOnBingAttempts`（Bing 探索最大尝试次数） | `3`                                                  | Explore searches per offer; positive whole number.              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
+| `maxBonusSearches`（最大奖励搜索数）               | `110`                                                | Bonus search ceiling; `0` disables, maximum `1000`.             | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
+| `runOnZeroPoints`（零积分时仍搜索）                | `false`                                              | Allow bounded searches when no search points remain.            | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
+| `clusterSearch`（聚类搜索）                        | `true`                                               | Add related Bing suggestions to each topic.                     | `CONFIG_SEARCH_CLUSTER`                                         |
+| `useAccountLocale`（使用账号地区）                 | `true`                                               | Prefer query language/country derived from the account country. | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
+| `queryEngines`（查询来源引擎）                     | `["google", "local", "wikipedia", "rss.googleNews"]` | Topic sources; at least one.                                    | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
+| `scrollRandomResults`（随机滚动结果）              | `false`                                              | Optional results-page scrolling in browser mode.                | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
+| `clickRandomResults`（随机点击结果）               | `false`                                              | Optional result visits in browser mode.                         | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
+| `searchResultVisitTime`（结果访问停留时长）        | `"10sec"`                                            | Time spent on an optional result visit.                         | `CONFIG_SEARCH_VISIT_TIME`                                      |
 
 **Search behavior**
 
@@ -382,11 +382,11 @@ RSS selectors follow `rss`, `rss.<site>` or `rss.<site>.<feed>`; see the [feed l
 
 Set experiment fields inside `experimental`; all default to `false`.
 
-| Setting                  | Behavior                                                                                             | Environment override                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `blockMedia`             | Block browser image/video/audio requests.                                                            | `CONFIG_EXPERIMENTAL_BLOCK_MEDIA`               |
-| `edgeBrowsing`           | Run the background Edge API worker in either rewards mode.                                           | `CONFIG_EXPERIMENTAL_EDGE_BROWSING`             |
-| `browserSearchApiReport` | Check today's Bing Search Streak; send one desktop API search/report if completion is not confirmed. | `CONFIG_EXPERIMENTAL_BROWSER_SEARCH_API_REPORT` |
+| Setting                                         | Behavior                                                                                             | Environment override                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `blockMedia`（拦截媒体）                        | Block browser image/video/audio requests.                                                            | `CONFIG_EXPERIMENTAL_BLOCK_MEDIA`               |
+| `edgeBrowsing`（Edge 后台浏览）                 | Run the background Edge API worker in either rewards mode.                                           | `CONFIG_EXPERIMENTAL_EDGE_BROWSING`             |
+| `browserSearchApiReport`（浏览器搜索 API 补报） | Check today's Bing Search Streak; send one desktop API search/report if completion is not confirmed. | `CONFIG_EXPERIMENTAL_BROWSER_SEARCH_API_REPORT` |
 
 - The report runs after the desktop search phase, including full quotas or a disabled desktop search worker.
 - A fresh Bing Search Streak check skips today's completed streak, including after a restart.
@@ -396,10 +396,10 @@ Set experiment fields inside `experimental`; all default to `false`.
 
 Inside `proxy`:
 
-| Setting                   | Default | Purpose                                                                    | Environment override                     |
-| ------------------------- | ------- | -------------------------------------------------------------------------- | ---------------------------------------- |
-| `queryEngine`             | `true`  | Apply the account proxy to supported topic-source requests.                | `CONFIG_PROXY_QUERY_ENGINE`              |
-| `ignoreCertificateErrors` | `false` | Disable TLS verification for a deliberately configured intercepting proxy. | `CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS` |
+| Setting                                   | Default | Purpose                                                                    | Environment override                     |
+| ----------------------------------------- | ------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| `queryEngine`（查询引擎代理）             | `true`  | Apply the account proxy to supported topic-source requests.                | `CONFIG_PROXY_QUERY_ENGINE`              |
+| `ignoreCertificateErrors`（忽略证书错误） | `false` | Disable TLS verification for a deliberately configured intercepting proxy. | `CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS` |
 
 ### Logs and notifications
 
@@ -426,13 +426,13 @@ Browser mode refreshes streaks before closing its active browser. Unavailable or
 
 Use `consoleLogFilter` for console output and `webhook.webhookLogFilter` for notifications.
 
-| Field           | Values or example                                           |
-| --------------- | ----------------------------------------------------------- |
-| `enabled`       | `false` by default; `true` enables the filter.              |
-| `mode`          | `"whitelist"` keeps matches; `"blacklist"` removes matches. |
-| `levels`        | `["info", "warn", "error"]`; `"debug"` is also supported.   |
-| `keywords`      | `["Finished account"]`                                      |
-| `regexPatterns` | `["SEARCH-.*"]`                                             |
+| Field                       | Values or example                                           |
+| --------------------------- | ----------------------------------------------------------- |
+| `enabled`（启用）           | `false` by default; `true` enables the filter.              |
+| `mode`（过滤模式）          | `"whitelist"` keeps matches; `"blacklist"` removes matches. |
+| `levels`（日志级别）        | `["info", "warn", "error"]`; `"debug"` is also supported.   |
+| `keywords`（关键词）        | `["Finished account"]`                                      |
+| `regexPatterns`（正则模式） | `["SEARCH-.*"]`                                             |
 
 A match in any level, keyword or regex rule counts. Debug console output still requires `debugLogs=true` or `-dev`.
 
@@ -446,12 +446,12 @@ Set each service under `webhook`.
 
 Environment names use `CONFIG_DISCORD_*`, `CONFIG_TELEGRAM_*`, `CONFIG_NTFY_*` or `CONFIG_PUSHPLUS_*`; see the examples below.
 
-| Service    | Enable and configure            | Optional fields                                           |
-| ---------- | ------------------------------- | --------------------------------------------------------- |
-| `discord`  | `enabled`, `url`                | -                                                         |
-| `telegram` | `enabled`, `botToken`, `chatId` | -                                                         |
-| `ntfy`     | `enabled`, `url`                | `topic`, `token`, `title`, `tags`, `priority`             |
-| `pushplus` | `enabled`, `token`              | `title`, `template`, `channel`, `webhook`, `dailySummary` |
+| Service                     | Enable and configure            | Optional fields                                           |
+| --------------------------- | ------------------------------- | --------------------------------------------------------- |
+| `discord`（Discord 推送）   | `enabled`, `url`                | -                                                         |
+| `telegram`（Telegram 推送） | `enabled`, `botToken`, `chatId` | -                                                         |
+| `ntfy`（ntfy 推送）         | `enabled`, `url`                | `topic`, `token`, `title`, `tags`, `priority`             |
+| `pushplus`（PushPlus 推送） | `enabled`, `token`              | `title`, `template`, `channel`, `webhook`, `dailySummary` |
 
 - All services are disabled by default.
 - ntfy defaults: title `Microsoft-Rewards-Script`, tags `["bot", "notify"]`, priority `3` on a `1–5` scale.
