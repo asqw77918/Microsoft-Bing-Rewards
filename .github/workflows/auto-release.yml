@@ -201,3 +201,34 @@ jobs:
                   DIGEST: ${{ steps.build.outputs.digest || steps.existing.outputs.digest }}
               run: |
                   docker buildx imagetools create --tag "$IMAGE:$MAJOR" "$IMAGE@$DIGEST"
+
+    latest-channel:
+        name: Update latest Docker channel
+        needs: [prepare, deploy]
+        if: >-
+            always() && needs.prepare.result == 'success' &&
+            (needs.deploy.result == 'success' || needs.deploy.result == 'skipped') &&
+            needs.prepare.outputs.major == '5' &&
+            needs.prepare.outputs.prerelease != 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+              with:
+                  registry: ${{ env.REGISTRY }}
+                  username: ${{ github.actor }}
+                  password: ${{ github.token }}
+            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+            - name: Point latest at the released version manifest
+              env:
+                  IMAGE: ${{ needs.prepare.outputs.image }}
+                  VERSION: ${{ needs.prepare.outputs.version }}
+              run: |
+                  # 版本标签是不可变的；latest 只是指向同一份 manifest list（amd64 + arm64）
+                  # 的新别名，因此版本号标签、major channel 与其他镜像都不会被改动。
+                  docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null
+                  docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$VERSION"
+                  echo "latest now points to $IMAGE:$VERSION"
