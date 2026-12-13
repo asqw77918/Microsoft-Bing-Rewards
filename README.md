@@ -1,4 +1,4 @@
-# Microsoft Rewards Script
+# Microsoft Rewards Script（微软奖励脚本）
 
 [![Validate](https://github.com/TheNetsky/Microsoft-Rewards-Script/actions/workflows/validate.yml/badge.svg?branch=v5)](https://github.com/TheNetsky/Microsoft-Rewards-Script/actions/workflows/validate.yml)
 ![Version](https://img.shields.io/github/package-json/v/TheNetsky/Microsoft-Rewards-Script/v5)
@@ -7,30 +7,27 @@
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Donate](https://img.shields.io/badge/Donate-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/thenetsky)
 
-Microsoft Rewards automation with API and browser modes, saved sessions,
-multiple accounts, localised searches and an optional Control API.
+一个 Microsoft Rewards 自动化脚本，支持 API 与浏览器两种模式、会话保存、多账户、本地化搜索，以及可选的控制 API（Control API）。
 
-## Features
+## 功能特性
 
-- Daily Set, promotions, punchcards and bonus-point claims.
-- Desktop/mobile searches, Explore on Bing, Daily Check-In and Read to Earn.
-- Optional Visual Search and background Edge browsing.
-- Streak progress, API-based streak protection and verified point reporting.
-- Scheduled runs, account selection, saved sessions and Discord/Telegram/ntfy notifications.
-- Control API with live events, persistent history, punchcard progress and activity balance observations.
+- 每日任务集（Daily Set）、促销活动、打卡任务（punchcards）和奖励积分领取。
+- 桌面端/移动端搜索、Bing 探索（Explore）、每日签到（Daily Check-In）和阅读赚积分（Read to Earn）。
+- 可选的视觉搜索（Visual Search）和后台 Edge 浏览。
+- 连续签到（Streak）进度跟踪、基于 API 的连续签到保护和积分核实上报。
+- 定时运行、账户选择、会话保存，以及 Discord / Telegram / ntfy 通知。
+- 控制 API：实时事件、持久化历史记录、打卡任务进度和活动积分余额监控。
 
-Activities depend on the account and region. This branch contains v5; earlier
-versions remain available on [v3](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v3)
-and [v4](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v4).
+具体活动因账户和地区而异。本分支为 v5 版本；更早的版本仍可在 [v3](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v3) 和 [v4](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v4) 分支获取。
 
-## Documentation
+## 文档
 
-- [Setup and usage](docs/usage.md) — local, Nix and Docker installation, accounts, settings, commands and troubleshooting.
-- [Control API](docs/control-api.md) — authentication, endpoints, run control, scheduling and dashboard data.
+- [安装与使用](docs/usage.md) —— 本地、Nix 和 Docker 安装，账户配置、设置、命令和故障排查。
+- [控制 API](docs/control-api.md) —— 认证、接口端点、运行控制、定时调度和面板数据。
 
-## Setup
+## 快速开始
 
-Requires Node.js 24 or newer.
+需要 Node.js 24 或更高版本。
 
 ```sh
 npm ci
@@ -40,69 +37,59 @@ cp env.example .env
 cp config.example.json config.json
 ```
 
-On Linux, install Chromium's system libraries with
-`npx patchright install --with-deps chromium`.
-On Windows, copy the example files with File Explorer or PowerShell's `Copy-Item`.
+在 Linux 上，使用 `npx patchright install --with-deps chromium` 安装 Chromium 所需的系统库。
+在 Windows 上，可用文件资源管理器或 PowerShell 的 `Copy-Item` 复制示例文件。
 
-Set `ACCOUNT_1_EMAIL` and the relevant sign-in settings in `.env`, then run:
+在 `.env` 中设置 `ACCOUNT_1_EMAIL` 及相关的登录设置，然后运行：
 
 ```sh
 npm start
 ```
 
-Add another numbered account block for each account. Passwords are optional for
-passwordless accounts. See [env.example](env.example) for account variables and
-[Setup and usage](docs/usage.md#accounts-and-sessions) for login options.
+每增加一个账户，就再添加一组带编号的账户配置块。对于无密码账户，密码字段可留空。账户相关变量见 [env.example](env.example)，登录方式见[安装与使用 · 账户与会话](docs/usage.md#accounts-and-sessions)。
 
-## Modes and settings
+## 模式与设置
 
-Edit [config.json](config.example.json) before starting a run.
+运行前请先编辑 [config.json](config.example.json)。
 
-| Setting                            | Purpose                                                        |
+| 设置项 | 用途 |
 | ---------------------------------- | -------------------------------------------------------------- |
-| `rewardsMode: "browser"`           | Complete web activities through rendered cards and GhostCursor |
-| `rewardsMode: "api"`               | Save the sign-in session, close its browser and use HTTP       |
-| `searchSettings.parallelSearching` | Overlap desktop and mobile work when enabled                   |
-| `workers`                          | Enable or disable individual tasks                             |
-| `taskDelay`                        | Delay between activities                                       |
-| `searchSettings.searchDelay`       | Delay between searches                                         |
-| `searchSettings.useAccountLocale`  | Select queries using the account country                       |
-| `ensureStreakProtection`           | Enable and verify protection over HTTP in both modes           |
-| `experimental`                     | Optional features; disabled by default                         |
+| `rewardsMode: "browser"` | 通过渲染卡片和 GhostCursor 完成网页活动 |
+| `rewardsMode: "api"` | 保存登录会话，关闭浏览器后改用 HTTP 方式执行 |
+| `searchSettings.parallelSearching` | 开启后，桌面端与移动端任务可并行（重叠）执行 |
+| `workers` | 启用或禁用各个任务项 |
+| `taskDelay` | 各项活动之间的延迟 |
+| `searchSettings.searchDelay` | 每次搜索之间的延迟 |
+| `searchSettings.useAccountLocale` | 根据账户所属国家/地区选择搜索关键词 |
+| `ensureStreakProtection` | 在两种模式下均通过 HTTP 启用并校验连续签到保护 |
+| `experimental` | 实验性可选功能，默认关闭 |
 
-See the full [settings reference](docs/usage.md#settings-reference) for all options.
+完整选项见[设置参考](docs/usage.md#settings-reference)。
 
-## Sessions
+## 会话
 
-To sign in manually on a desktop with a visible browser:
+如需在带可视浏览器的桌面上手动登录：
 
 ```sh
 npm run manual-login -- user@example.com --platform both
 npm run open-session -- --help
 ```
 
-Sessions are saved under `sessionPath`. Keep `.env`, local configuration,
-session databases and diagnostics private.
+会话保存在 `sessionPath` 指定的目录下。请妥善保管 `.env`、本地配置、会话数据库和诊断文件，避免泄露。
 
 ## Docker
 
-Create `.env` from `env.example`, then review the timezone and schedule in
-[compose.yaml](compose.yaml).
+基于 `env.example` 创建 `.env`，然后检查 [compose.yaml](compose.yaml) 中的时区和调度设置。
 
 ```sh
 docker compose up -d --build
 docker compose logs -f
 ```
 
-The published v5 image is `ghcr.io/thenetsky/microsoft-rewards-script:5`.
-To use it instead of building locally, follow the [Docker image instructions](docs/usage.md#docker).
+已发布的 v5 镜像为 `ghcr.io/thenetsky/microsoft-rewards-script:5`。若要直接使用该镜像而非本地构建，请参考 [Docker 镜像说明](docs/usage.md#docker)。
 
-Docker persists configuration in `./config`, sessions in `./sessions` and optional
-error captures in `./diagnostics`. It creates `config/config.json` from defaults
-when needed. `RUN_ON_START` controls the first run; `CRON_SCHEDULE` sets the initial
-schedule. Control API schedule changes persist in `config/schedule.json`.
-See [Control API Docker setup](docs/control-api.md#docker) to enable the server.
+Docker 将配置持久化到 `./config`，会话保存在 `./sessions`，可选的错误快照保存在 `./diagnostics`。必要时它会根据默认配置生成 `config/config.json`。`RUN_ON_START` 控制首次运行，`CRON_SCHEDULE` 设置初始调度计划。通过控制 API 修改的调度会持久化到 `config/schedule.json`。如需启用服务，请参考[控制 API 的 Docker 配置](docs/control-api.md#docker)。
 
-## License
+## 许可证
 
-[GPL-3.0-or-later](LICENSE).
+[GPL-3.0-or-later](LICENSE)（GNU 通用公共许可证第 3 版或更高版本）。
