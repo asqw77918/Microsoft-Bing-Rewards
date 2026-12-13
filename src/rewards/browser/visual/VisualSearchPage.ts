@@ -44,7 +44,7 @@ export class VisualSearchPage {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BCID',
-                    'Desktop page is unavailable - cannot use the rendered Visual Search control'
+                    '桌面页面不可用 - 无法使用渲染的视觉搜索控件'
                 )
                 return null
             }
@@ -77,31 +77,19 @@ export class VisualSearchPage {
 
             const enteredSeed = await input.inputValue({ timeout: browserTimeout(this.bot) }).catch(() => '')
             if (!enteredSeed.trim()) {
-                this.bot.logger.warn(
-                    this.bot.isMobile,
-                    'VISUAL-SEARCH-BCID',
-                    'Rendered image-URL field was empty after filling it'
-                )
+                this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BCID', '填入后渲染的图片 URL 字段为空')
                 return null
             }
 
             const submitted = await this.submitVisualSearch(page, input, navigationPromise)
             if (!submitted) {
-                this.bot.logger.warn(
-                    this.bot.isMobile,
-                    'VISUAL-SEARCH-BCID',
-                    'The rendered image-URL field did not submit a Visual Search result'
-                )
+                this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BCID', '渲染的图片 URL 字段未提交视觉搜索结果')
                 return null
             }
 
             const navigated = await navigationPromise
             if (!navigated) {
-                this.bot.logger.warn(
-                    this.bot.isMobile,
-                    'VISUAL-SEARCH-BCID',
-                    'Visual Search submission did not reach a result page before the navigation timeout'
-                )
+                this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BCID', '导航超时前视觉搜索提交未到达结果页')
                 return null
             }
 
@@ -110,7 +98,7 @@ export class VisualSearchPage {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BCID',
-                    `Visual Search result had no bcid | url=${page.url()}`
+                    `视觉搜索结果没有 bcid | url=${page.url()}`
                 )
                 return null
             }
@@ -136,7 +124,7 @@ export class VisualSearchPage {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'VISUAL-SEARCH-BCID',
-                `Rendered Visual Search flow failed | ${error instanceof Error ? error.message : String(error)}`
+                `渲染的视觉搜索流程失败 | ${error instanceof Error ? error.message : String(error)}`
             )
             return null
         }
@@ -200,7 +188,7 @@ export class VisualSearchPage {
         this.bot.logger.warn(
             this.bot.isMobile,
             'VISUAL-SEARCH-BCID',
-            'No rendered Bing feed thumbnail URL was available - using the static Visual Search seed'
+            '没有可用的渲染必应信息流缩略图 URL - 使用静态视觉搜索种子'
         )
         return [STATIC_SEED_URL]
     }
@@ -262,7 +250,7 @@ export class VisualSearchPage {
         this.bot.logger.warn(
             this.bot.isMobile,
             'VISUAL-SEARCH-REPORT',
-            `Bing did not issue reportActivity during the rendered Visual Search | bcid=${candidate.bcid.slice(0, 12)}`
+            `必应未在渲染的视觉搜索期间发出 reportActivity | bcid=${candidate.bcid.slice(0, 12)}`
         )
         return parseBingSearchReport(null)
     }
@@ -308,11 +296,7 @@ export class VisualSearchPage {
             .first()
         await launcher.waitFor({ state: 'visible', timeout: browserTimeout(this.bot) }).catch(() => undefined)
         if (!(await launcher.isVisible().catch(() => false))) {
-            this.bot.logger.warn(
-                this.bot.isMobile,
-                'VISUAL-SEARCH-BCID',
-                'Rendered "Search using an image" control was not found'
-            )
+            this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BCID', '未找到渲染的"使用图片搜索"控件')
             return null
         }
 
@@ -343,11 +327,7 @@ export class VisualSearchPage {
             }
         }
 
-        this.bot.logger.warn(
-            this.bot.isMobile,
-            'VISUAL-SEARCH-BCID',
-            'Rendered image-URL field did not appear after clicking Visual Search'
-        )
+        this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BCID', '点击视觉搜索后未出现渲染的图片 URL 字段')
         return null
     }
 

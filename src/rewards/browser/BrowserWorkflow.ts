@@ -147,7 +147,7 @@ export class BrowserWorkflow implements AccountWorkflow {
                 this.bot.logger.info(
                     'main',
                     'BROWSER-MODE',
-                    `Mobile opened for: ${plan.mobileSessionReasons.join(', ')}`
+                    `移动端已打开，原因：: ${plan.mobileSessionReasons.join(', ')}`
                 )
                 await this.runAppTasks()
                 await this.runWebTasks(data)

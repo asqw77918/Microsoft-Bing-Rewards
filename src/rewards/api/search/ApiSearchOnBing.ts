@@ -26,7 +26,7 @@ export class ApiSearchOnBing extends BaseActivity {
         this.bot.logger.info(
             this.bot.isMobile,
             'SEARCH-ON-BING',
-            `Starting SearchOnBing | offerId=${offerId} | title="${promotion.title}" | currentBalance=${this.oldBalance}`
+            `正在启动 SearchOnBing | offerId=${offerId} | title="${promotion.title}" | currentBalance=${this.oldBalance}`
         )
 
         const verifier = new OfferVerifier(this.bot, offerId)
@@ -42,7 +42,7 @@ export class ApiSearchOnBing extends BaseActivity {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'SEARCH-ON-BING',
-                    `Search activity couldn't be activated, aborting | offerId=${offerId}`
+                    `搜索活动无法激活，正在中止 | offerId=${offerId}`
                 )
                 return await verifier.verify(activityResult('unconfirmed', 'activation-not-confirmed', offerId))
             }
@@ -70,7 +70,7 @@ export class ApiSearchOnBing extends BaseActivity {
             this.bot.logger.error(
                 this.bot.isMobile,
                 'SEARCH-ON-BING',
-                `Error in doSearchOnBing | offerId=${offerId} | message=${error instanceof Error ? error.message : String(error)}`
+                `doSearchOnBing 中出错 | offerId=${offerId} | message=${error instanceof Error ? error.message : String(error)}`
             )
             return await verifier.verify(activityFailure(error, offerId))
         }

@@ -25,7 +25,7 @@ export class EnsureStreakProtection extends BaseActivity {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'ENABLE-STREAK-PROTECTION',
-                    'No protection days remain; skipping'
+                    'No protection days remain; 正在跳过'
                 )
                 return activityResult('skipped', 'no-protection-days')
             }
@@ -64,7 +64,7 @@ export class EnsureStreakProtection extends BaseActivity {
             this.bot.signal.throwIfAborted()
             if (isTerminalHttpError(error)) throw error
             const message = error instanceof Error ? error.message : String(error)
-            this.bot.logger.debug(this.bot.isMobile, 'ENABLE-STREAK-PROTECTION', `Activation failed | ${message}`)
+            this.bot.logger.debug(this.bot.isMobile, 'ENABLE-STREAK-PROTECTION', `Activation 失败 | ${message}`)
             return activityFailure(error)
         }
     }

@@ -24,7 +24,7 @@ export class EmailLogin {
             const submit = 'button[type="submit"]:visible'
             await page.locator(submit).first().waitFor({ state: 'visible', timeout })
             if (!(await this.bot.browser.utils.click(page, submit))) throw new Error(`Could not submit ${field}`)
-            this.bot.logger.debug(this.bot.isMobile, label, `${field === 'email' ? 'Email' : 'Password'} submitted`)
+            this.bot.logger.debug(this.bot.isMobile, label, `${field === 'email' ? 'Email' : 'Password'} 已提交`)
             return 'ok'
         } catch (error) {
             this.bot.signal.throwIfAborted()

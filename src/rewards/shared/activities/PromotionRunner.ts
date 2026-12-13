@@ -27,7 +27,7 @@ export class PromotionRunner extends BaseActivity {
                 this.bot.logger.error(
                     this.bot.isMobile,
                     'ACTIVITY',
-                    `Error while solving activity "${promotion.title}" | message=${
+                    `处理活动时出错 "${promotion.title}" | message=${
                         error instanceof Error ? error.message : String(error)
                     }`
                 )

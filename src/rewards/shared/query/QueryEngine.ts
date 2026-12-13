@@ -79,7 +79,7 @@ export class QueryEngine {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'QUERY-MANAGER',
-                `Selected sources returned no usable topics | fallback=local | topics=${topics.length} | language=${language} | country=${country}`
+                `所选来源未返回可用主题 | fallback=local | topics=${topics.length} | language=${language} | country=${country}`
             )
         }
         this.bot.logger.debug(

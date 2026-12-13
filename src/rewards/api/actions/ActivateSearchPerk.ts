@@ -102,7 +102,7 @@ export class ActivateSearchPerk extends BaseActivity {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'ACTIVATE-SEARCH-PERK',
-                    `Activation not acknowledged | offerId=${perk.offerId} | status=${status}`
+                    `激活未被确认 | offerId=${perk.offerId} | status=${status}`
                 )
             }
 

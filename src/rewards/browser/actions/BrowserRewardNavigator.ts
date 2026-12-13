@@ -169,7 +169,7 @@ export class BrowserRewardNavigator {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     context,
-                    `Page load failed | attempt=${attempt}/${PAGE_LOAD_ATTEMPTS} | retryInMs=${retryDelay} | reloading=${url} | ${message.split(/\r?\n/, 1)[0]}`
+                    `页面加载失败 | attempt=${attempt}/${PAGE_LOAD_ATTEMPTS} | retryInMs=${retryDelay} | reloading=${url} | ${message.split(/\r?\n/, 1)[0]}`
                 )
                 await this.bot.utils.wait(retryDelay)
             }

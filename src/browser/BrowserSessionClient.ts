@@ -141,11 +141,7 @@ export class BrowserSessionClient {
     async checkpoint(source = 'SESSION-CHECKPOINT'): Promise<boolean> {
         const page = this.activePage()
         if (!page) {
-            this.bot.logger.debug(
-                this.bot.isMobile,
-                source,
-                'Could not checkpoint session because no active browser page is available'
-            )
+            this.bot.logger.debug(this.bot.isMobile, source, '因无可用活动浏览器页面，无法设置会话检查点')
             return false
         }
 
@@ -156,7 +152,7 @@ export class BrowserSessionClient {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 source,
-                `Could not checkpoint active session | error=${error instanceof Error ? error.message : String(error)}`
+                `无法为活动会话设置检查点 | error=${error instanceof Error ? error.message : String(error)}`
             )
             return false
         }
@@ -177,7 +173,7 @@ export class BrowserSessionClient {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 source,
-                `Could not synchronize active browser cookies | error=${error instanceof Error ? error.message : String(error)}`
+                `无法同步活动浏览器的 Cookie | error=${error instanceof Error ? error.message : String(error)}`
             )
             return false
         }
@@ -222,7 +218,7 @@ export class BrowserSessionClient {
         this.bot.logger.debug(
             this.bot.isMobile,
             'COOKIE-SYNC',
-            `Applied ${merged.processed} response cookie(s) and persisted the updated session`
+            `已应用 ${merged.processed} 个响应 Cookie，并已持久化更新后的会话`
         )
     }
 
@@ -241,13 +237,13 @@ export class BrowserSessionClient {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 source,
-                `Persisted live browser session | cookies=${storageState.cookies.length} | origins=${storageState.origins.length}`
+                `已持久化实时浏览器会话 | cookies=${storageState.cookies.length} | origins=${storageState.origins.length}`
             )
         } catch (error) {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 source,
-                `Could not persist refreshed cookies | error=${error instanceof Error ? error.message : String(error)}`
+                `无法持久化刷新后的 Cookie | error=${error instanceof Error ? error.message : String(error)}`
             )
             throw error
         }
@@ -268,7 +264,7 @@ export class BrowserSessionClient {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 source,
-                `Refreshed cookie cache | previous=${cachedCookies.length} | current=${liveCookies.length}`
+                `已刷新 Cookie 缓存 | previous=${cachedCookies.length} | current=${liveCookies.length}`
             )
         }
 

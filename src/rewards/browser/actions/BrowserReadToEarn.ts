@@ -317,7 +317,7 @@ export class BrowserReadToEarn extends BaseActivity {
             this.bot.logger.info(
                 this.bot.isMobile,
                 'READ-DELAY',
-                `Reading article | activity=read-to-earn | waitMs=${waitPerStep * steps} | scrollSteps=${steps}`
+                `正在阅读文章 | activity=read-to-earn | waitMs=${waitPerStep * steps} | scrollSteps=${steps}`
             )
             for (let step = 0; step < steps; step++) {
                 this.bot.signal.throwIfAborted()

@@ -48,7 +48,7 @@ export class AccountData implements AccountDataSource {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'GET-DASHBOARD-DATA',
-                    `Dashboard data fetch failed; retrying | round=${round}/${DASHBOARD_FETCH_ROUNDS} | message=${this.errorMessage(error)}`
+                    `面板数据获取失败；正在重试 | round=${round}/${DASHBOARD_FETCH_ROUNDS} | message=${this.errorMessage(error)}`
                 )
                 await delay(DASHBOARD_RETRY_DELAY_MS, undefined, { signal: this.bot.signal })
             }
@@ -80,7 +80,7 @@ export class AccountData implements AccountDataSource {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'GET-DASHBOARD-DATA',
-                    `User data source unavailable | via=${via} | path=${new URL(url).pathname}` +
+                    `用户数据源不可用 | via=${via} | path=${new URL(url).pathname}` +
                         ` | attempt=${index + 1}/${attempts.length} | elapsedMs=${Date.now() - started}` +
                         ` | remainingMs=${Math.max(0, deadline - Date.now())} | message=${this.errorMessage(error)}`
                 )
@@ -250,7 +250,7 @@ export class AccountData implements AccountDataSource {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'EARN-SNAPSHOT',
-                `Failed to fetch ${route} over http | ${error instanceof Error ? error.message : String(error)}`
+                `获取失败 ${route} over http | ${error instanceof Error ? error.message : String(error)}`
             )
             return null
         }

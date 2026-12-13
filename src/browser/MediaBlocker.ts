@@ -32,11 +32,7 @@ export function suspendMediaBlocking(bot: MediaContext, context: BrowserContext)
     if (!state?.enabled) return
 
     state.enabled = false
-    bot.logger.debug(
-        bot.isMobile,
-        'BROWSER',
-        'Media loading enabled during authentication | image and media requests will not be blocked'
-    )
+    bot.logger.debug(bot.isMobile, 'BROWSER', '认证期间已启用媒体加载 | 图片与媒体请求不会被拦截')
 }
 
 export async function configureMediaBlocking(bot: MediaContext, context: BrowserContext): Promise<void> {
@@ -49,7 +45,7 @@ export async function configureMediaBlocking(bot: MediaContext, context: Browser
         bot.logger.debug(
             bot.isMobile,
             'BROWSER',
-            'Media loading disabled after authentication | blockedResourceTypes=image,media | httpCache=disabled-by-routing'
+            '认证后已禁用媒体加载 | blockedResourceTypes=image,media | httpCache=disabled-by-routing'
         )
         return
     }
@@ -78,6 +74,6 @@ export async function configureMediaBlocking(bot: MediaContext, context: Browser
     bot.logger.debug(
         bot.isMobile,
         'BROWSER',
-        'Media loading disabled after authentication | blockedResourceTypes=image,media | httpCache=disabled-by-routing'
+        '认证后已禁用媒体加载 | blockedResourceTypes=image,media | httpCache=disabled-by-routing'
     )
 }

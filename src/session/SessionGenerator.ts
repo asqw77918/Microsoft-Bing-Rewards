@@ -22,7 +22,7 @@ export class SessionGenerator {
         this.bot.logger.info(
             'main',
             'SESSIONS-START',
-            `Creating login sessions | accounts=${accounts.length} | platforms=${platforms.join(',')} | fresh=${options.fresh}`
+            `正在创建登录会话 | accounts=${accounts.length} | platforms=${platforms.join(',')} | fresh=${options.fresh}`
         )
 
         for (const account of accounts) {

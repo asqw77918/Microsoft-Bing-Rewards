@@ -15,17 +15,13 @@ export class DailySet extends BaseActivity {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'DAILY-SET',
-                'No eligible pending "Daily Set" items in the current data'
+                'No eligible pending "Daily Set" 项 in the current data'
             )
             return
         }
 
-        this.bot.logger.info(
-            this.bot.isMobile,
-            'DAILY-SET',
-            `Started solving "Daily Set" items | remaining=${pending.length}`
-        )
+        this.bot.logger.info(this.bot.isMobile, 'DAILY-SET', `开始处理 "Daily Set" 项 | remaining=${pending.length}`)
         await new PromotionRunner(this.bot).run(pending, 'daily-set')
-        this.bot.logger.debug(this.bot.isMobile, 'DAILY-SET', 'Finished processing "Daily Set" items')
+        this.bot.logger.debug(this.bot.isMobile, 'DAILY-SET', 'Finished processing "Daily Set" 项')
     }
 }

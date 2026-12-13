@@ -21,7 +21,7 @@ export class BrowserRewardsActions extends BaseActivity {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'ACTIVATE-SEARCH-PERK-BROWSER',
-                `Search multiplier data has no rendered promotion metadata | offerId=${perk.offerId}`
+                `搜索倍率数据没有渲染的推广元数据 | offerId=${perk.offerId}`
             )
             return activityResult('unconfirmed', 'promotion-unavailable')
         }

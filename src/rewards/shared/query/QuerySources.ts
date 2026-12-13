@@ -107,7 +107,7 @@ export class QuerySources {
                 .filter((text): text is string => typeof text === 'string')
                 .map(text => ({ text, ...origin }))
         } catch (error) {
-            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-BING-SUGGESTIONS', `Request failed | ${String(error)}`)
+            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-BING-SUGGESTIONS', `Request 失败 | ${String(error)}`)
             return []
         }
     }
@@ -128,7 +128,7 @@ export class QuerySources {
                       .map(text => ({ text, ...origin }))
                 : []
         } catch (error) {
-            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-BING-RELATED', `Request failed | ${String(error)}`)
+            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-BING-RELATED', `Request 失败 | ${String(error)}`)
             return []
         }
     }
@@ -167,7 +167,7 @@ export class QuerySources {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'SEARCH-WIKIPEDIA-TRENDING',
-                `Request failed | lang=${lang} | ${String(error)}`
+                `Request 失败 | lang=${lang} | ${String(error)}`
             )
             return []
         }
@@ -188,7 +188,7 @@ export class QuerySources {
                     sourceRank
                 }))
         } catch (error) {
-            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-REDDIT', `Request failed | ${String(error)}`)
+            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-REDDIT', `Request 失败 | ${String(error)}`)
             return []
         }
     }
@@ -207,7 +207,7 @@ export class QuerySources {
                     sourceRank
                 }))
         } catch (error) {
-            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-HACKERNEWS', `Request failed | ${String(error)}`)
+            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-HACKERNEWS', `Request 失败 | ${String(error)}`)
             return []
         }
     }
@@ -231,7 +231,7 @@ export class QuerySources {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'SEARCH-WIKIPEDIA-RANDOM',
-                `Request failed | lang=${lang} | ${String(error)}`
+                `Request 失败 | lang=${lang} | ${String(error)}`
             )
             return []
         }
@@ -258,7 +258,7 @@ export class QuerySources {
         const add = (site: string, endpoint?: string): void => {
             const entries = RSS_FEEDS[site]
             if (!entries) {
-                this.bot.logger.warn(this.bot.isMobile, 'SEARCH-RSS', `Unknown RSS site "${site}"`)
+                this.bot.logger.warn(this.bot.isMobile, 'SEARCH-RSS', `未知的 RSS 站点 "${site}"`)
                 return
             }
             const regional = site === 'googleTrends' || site === 'googleNews'
@@ -293,7 +293,7 @@ export class QuerySources {
                     }
                 }
                 if (!url) {
-                    this.bot.logger.warn(this.bot.isMobile, 'SEARCH-RSS', `Unknown RSS feed "${site}.${name}"`)
+                    this.bot.logger.warn(this.bot.isMobile, 'SEARCH-RSS', `未知的 RSS 订阅源 "${site}.${name}"`)
                     continue
                 }
                 feeds.set(url, {
@@ -341,7 +341,7 @@ export class QuerySources {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'SEARCH-RSS',
-                    `Feed failed | ${formatQueryOrigin(origin)} | ${String(error)}`
+                    `Feed 失败 | ${formatQueryOrigin(origin)} | ${String(error)}`
                 )
                 return []
             }

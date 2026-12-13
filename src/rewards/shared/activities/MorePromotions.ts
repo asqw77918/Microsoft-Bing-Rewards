@@ -15,7 +15,7 @@ export class MorePromotions extends BaseActivity {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'MORE-PROMOTIONS',
-                'No eligible pending "More Promotions" items in the current data'
+                'No eligible pending "More Promotions" 项 in the current data'
             )
             return
         }
@@ -23,9 +23,9 @@ export class MorePromotions extends BaseActivity {
         this.bot.logger.info(
             this.bot.isMobile,
             'MORE-PROMOTIONS',
-            `Started solving "More Promotions" items | remaining=${pending.length}`
+            `开始处理 "More Promotions" 项 | remaining=${pending.length}`
         )
         await new PromotionRunner(this.bot).run(pending, 'more-promotions')
-        this.bot.logger.debug(this.bot.isMobile, 'MORE-PROMOTIONS', 'Finished processing "More Promotions" items')
+        this.bot.logger.debug(this.bot.isMobile, 'MORE-PROMOTIONS', 'Finished processing "More Promotions" 项')
     }
 }

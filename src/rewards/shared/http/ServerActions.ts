@@ -63,7 +63,7 @@ export class ServerActions {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'BOOTSTRAP',
-                    'No offers parsed - page may not have rendered the RSC payload (check login/redirect)'
+                    '未解析到优惠 - 页面可能未渲染 RSC 负载（检查登录/重定向）'
                 )
             }
 
@@ -71,14 +71,14 @@ export class ServerActions {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'BOOTSTRAP',
-                    'No action ids discovered - server-action calls will fail (bundle may have stripped names)'
+                    '未发现操作 ID - 服务器操作调用将失败（打包可能已剥离名称）'
                 )
             }
 
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'BOOTSTRAP',
-                `Context ready | rewardsMode=${this.bot.config.rewardsMode} | actions=${Object.keys(this.bot.nextActions).length} | reportable=${this.bot.reactSnapshot.reportable.length} | available=${this.bot.reactSnapshot.account.availablePoints}`
+                `上下文就绪 | rewardsMode=${this.bot.config.rewardsMode} | actions=${Object.keys(this.bot.nextActions).length} | reportable=${this.bot.reactSnapshot.reportable.length} | available=${this.bot.reactSnapshot.account.availablePoints}`
             )
 
             this.bot.logger.debug(
@@ -90,7 +90,7 @@ export class ServerActions {
             this.bot.logger.error(
                 this.bot.isMobile,
                 'BOOTSTRAP',
-                `Failed acquiring context | error=${error instanceof Error ? error.message : String(error)}`
+                `获取上下文失败 | error=${error instanceof Error ? error.message : String(error)}`
             )
             throw error
         }
@@ -104,14 +104,14 @@ export class ServerActions {
             if (!welcomeButton) return
 
             await ghostClick(page, page.locator('section[role="dialog"] button[slot="close"]'), 5000, this.bot.signal)
-            this.bot.logger.debug(this.bot.isMobile, 'BOOTSTRAP', 'Dismissed welcome dialog')
+            this.bot.logger.debug(this.bot.isMobile, 'BOOTSTRAP', '已关闭 welcome dialog')
 
             await page.waitForSelector('section#dailyset', { timeout: 15000 }).catch(() => undefined)
         } catch (error) {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'BOOTSTRAP',
-                `Failed to dismiss welcome dialog: ${error instanceof Error ? error.message : String(error)}`
+                `关闭欢迎对话框失败: ${error instanceof Error ? error.message : String(error)}`
             )
         }
     }
@@ -124,13 +124,13 @@ export class ServerActions {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'BOOTSTRAP',
-                `Failed to fetch ${route} HTML | status=${res.status} - snapshot and action discovery may be incomplete`
+                `获取失败 ${route} HTML | status=${res.status} - snapshot and action discovery may be incomplete`
             )
         } catch (error) {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'BOOTSTRAP',
-                `Failed to fetch ${route} HTML | error=${error instanceof Error ? error.message : String(error)} - snapshot and action discovery may be incomplete`
+                `获取失败 ${route} HTML | error=${error instanceof Error ? error.message : String(error)} - snapshot and action discovery may be incomplete`
             )
         }
 

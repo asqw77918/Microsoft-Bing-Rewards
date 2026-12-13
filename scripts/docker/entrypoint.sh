@@ -9,7 +9,7 @@ source "$SCRIPT_DIR/scripts/lib/dockerLog.sh"
 : "${TZ:=UTC}"
 export TZ
 if [ ! -f "/usr/share/zoneinfo/$TZ" ]; then
-    echo "ERROR: Unknown timezone: $TZ" >&2
+    echo "ERROR: 未知时区: $TZ" >&2
     exit 1
 fi
 ln -snf "/usr/share/zoneinfo/$TZ" /etc/localtime
@@ -26,14 +26,14 @@ for i in "${account_indexes[@]}"; do
     acct_count=$((acct_count + 1))
 done
 if [ "$acct_count" -eq 0 ]; then
-    docker_log entrypoint warn "WARNING: No ACCOUNT_N_EMAIL found. Configure accounts in .env before starting a bot run."
+    docker_log entrypoint warn "WARNING: 未找到 ACCOUNT_N_EMAIL。启动机器人前请在 .env 中配置账户。"
 else
-    docker_log entrypoint info "[entrypoint] Found $acct_count account(s) in environment"
+    docker_log entrypoint info "[entrypoint] 在环境变量中发现 $acct_count 个账户"
 fi
 
 CONFIG_FILE="$SCRIPT_DIR/config/config.json"
 if [ -d "$CONFIG_FILE" ]; then
-    echo "ERROR: $CONFIG_FILE is a directory. Replace it with a config.json file." >&2
+    echo "ERROR: $CONFIG_FILE 是一个目录。请将其替换为 config.json 文件。" >&2
     exit 1
 fi
 
@@ -44,7 +44,7 @@ fi
 docker_log_command config-sync info node dist/config/ConfigSync.js sync "${SYNC_ARGS[@]}"
 docker_log_command entrypoint info node dist/config/ConfigEnvOverrides.js apply --config "$CONFIG_FILE"
 ln -sf "$CONFIG_FILE" "$SCRIPT_DIR/config.json"
-docker_log entrypoint info "[entrypoint] Config ready."
+docker_log entrypoint info "[entrypoint] 配置就绪。"
 
 # Run an explicit container command after preparing the configuration.
 if [ "$#" -gt 0 ]; then
@@ -57,7 +57,7 @@ if [ "${API_MODE:-false}" = "true" ]; then
     docker_log_command entrypoint info node dist/control-api/apply-schedule.js
 else
     if [ -z "${CRON_SCHEDULE:-}" ]; then
-        docker_log entrypoint error 'ERROR: Set CRON_SCHEDULE (e.g. "0 7 * * *"), or API_MODE=true for the Control API.'
+        docker_log entrypoint error 'ERROR: 请设置 CRON_SCHEDULE（例如 "0 7 * * *"），或将 API_MODE=true 以启用控制 API。'
         exit 1
     fi
     node --input-type=module <<'NODE'
@@ -75,7 +75,7 @@ cron_pid=''
 initial_run_pid=''
 stop_services() {
     trap '' INT TERM
-    docker_log entrypoint info '[entrypoint] Stopping scheduler and active processes...'
+    docker_log entrypoint info '[entrypoint] 正在停止调度器和活动进程...'
     local child_pids=()
     mapfile -t child_pids < <(jobs -pr)
     for pid in "${child_pids[@]}"; do
@@ -108,10 +108,10 @@ trap 'exit 143' TERM
 cron -f &
 cron_pid=$!
 service_pids+=("$cron_pid")
-docker_log entrypoint info "[entrypoint] Scheduler started (TZ=$TZ)"
+docker_log entrypoint info "[entrypoint] 调度器已启动（TZ=$TZ）"
 
 if [ "${API_MODE:-false}" = "true" ]; then
-    docker_log entrypoint info "[entrypoint] Starting Control API on ${API_HOST}:${API_PORT:-3010}"
+    docker_log entrypoint info "[entrypoint] 正在启动控制 API，地址 ${API_HOST}:${API_PORT:-3010}"
     node dist/control-api/server.js &
     service_pids+=("$!")
     docker_log_flush
@@ -120,7 +120,7 @@ if [ "${API_MODE:-false}" = "true" ]; then
 fi
 
 if [ "${RUN_ON_START:-false}" = "true" ]; then
-    docker_log entrypoint info '[entrypoint] Starting initial run...'
+    docker_log entrypoint info '[entrypoint] 正在启动首次运行...'
     SKIP_RANDOM_SLEEP=true /bin/bash "$SCRIPT_DIR/scripts/docker/run_daily.sh" &
     initial_run_pid=$!
 fi
@@ -128,6 +128,6 @@ fi
 # A failed API or scheduler should restart the container, not leave a partial service.
 status=0
 wait -n "${service_pids[@]}" || status=$?
-docker_log entrypoint error "[entrypoint] A service exited unexpectedly (status=$status)."
+docker_log entrypoint error "[entrypoint] 某个服务意外退出（status=$status）。"
 [ "$status" -ne 0 ] || status=1
 exit "$status"

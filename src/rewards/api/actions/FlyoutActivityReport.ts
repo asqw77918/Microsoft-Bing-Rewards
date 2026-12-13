@@ -50,7 +50,7 @@ export class FlyoutActivityReport {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'FLYOUT-REPORT',
-                `Flyout has no reportable card | offerId=${promotion.offerId} | card=${Boolean(card)} | hash=${Boolean(card?.hash)} | userId=${Boolean(userId)}`
+                `弹出层没有可上报的卡片 | offerId=${promotion.offerId} | card=${Boolean(card)} | hash=${Boolean(card?.hash)} | userId=${Boolean(userId)}`
             )
             return null
         }

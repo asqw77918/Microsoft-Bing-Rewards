@@ -38,7 +38,7 @@ export class MobileAccessLogin {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'LOGIN-APP',
-                `Auth URL constructed: ${authorizeUrl.origin}${authorizeUrl.pathname}`
+                `认证 URL 已构建: ${authorizeUrl.origin}${authorizeUrl.pathname}`
             )
 
             const code = await this.resolveCodeViaBrowser(authorizeUrl)
@@ -47,12 +47,12 @@ export class MobileAccessLogin {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'LOGIN-APP',
-                    'Could not resolve the OAuth code - token-based activities will be skipped this run'
+                    '无法解析 OAuth 授权码 - 本次运行将跳过基于令牌的活动'
                 )
                 return ''
             }
 
-            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-APP', 'OAuth code resolved, exchanging for access token')
+            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-APP', 'OAuth 授权码已解析，正在兑换访问令牌')
 
             const data = new URLSearchParams()
             data.append('grant_type', 'authorization_code')
@@ -75,18 +75,18 @@ export class MobileAccessLogin {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'LOGIN-APP',
-                    `Token exchange failed | error=${error} | description=${description}`
+                    `令牌交换失败 | error=${error} | description=${description}`
                 )
                 return ''
             }
 
-            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-APP', 'App access token received')
+            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-APP', '已获取应用访问令牌')
             return token
         } catch (error) {
             this.bot.logger.error(
                 this.bot.isMobile,
                 'LOGIN-APP',
-                `App access error: ${error instanceof Error ? error.stack || error.message : String(error)}`
+                `应用访问错误: ${error instanceof Error ? error.stack || error.message : String(error)}`
             )
             return ''
         }
@@ -115,7 +115,7 @@ export class MobileAccessLogin {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'LOGIN-APP',
-                `OAuth browser resolved → ${this.safeUrl(oauthPage.url())} | code=${code ? 'present' : 'missing'}`
+                `OAuth 浏览器已解析 → ${this.safeUrl(oauthPage.url())} | code=${code ? 'present' : 'missing'}`
             )
 
             return code
@@ -123,7 +123,7 @@ export class MobileAccessLogin {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'LOGIN-APP',
-                `OAuth browser flow failed: ${error instanceof Error ? error.message : String(error)}`
+                `OAuth 浏览器流程失败: ${error instanceof Error ? error.message : String(error)}`
             )
             return ''
         } finally {

@@ -30,18 +30,10 @@ export class BrowserSearchApiReport extends BaseActivity {
         let result: ActivityResult
         try {
             this.bot.signal.throwIfAborted()
-            this.bot.logger.info(
-                false,
-                'SEARCH-API-REPORT',
-                "Checking today's Bing Search Streak before the experimental API search"
-            )
+            this.bot.logger.info(false, 'SEARCH-API-REPORT', '在实验性 API 搜索前检查今日必应搜索连续记录')
             const streak = await readStreak(this.bot, 'bing-search', 'SEARCH-API-REPORT')
             if (isStreakCompleteToday(streak)) {
-                this.bot.logger.info(
-                    false,
-                    'SEARCH-API-REPORT',
-                    'Bing Search Streak is already completed today; skipping the API search'
-                )
+                this.bot.logger.info(false, 'SEARCH-API-REPORT', '今日必应搜索连续记录已完成；正在跳过 API 搜索')
                 this.bot.recordActivity('browser-search-api-report', {
                     ...activityResult('skipped', 'already-complete'),
                     message: 'Bing Search Streak is already completed for the current Rewards day'
@@ -65,7 +57,7 @@ export class BrowserSearchApiReport extends BaseActivity {
             this.bot.logger.info(
                 false,
                 'SEARCH-API-REPORT',
-                `Sending one experimental API search | streak=${streak ? 'not-completed-today' : 'unavailable'}` +
+                `发送一次实验性 API 搜索 | streak=${streak ? 'not-completed-today' : 'unavailable'}` +
                     ` | query=${JSON.stringify(query)}`
             )
 
@@ -120,13 +112,9 @@ export class BrowserSearchApiReport extends BaseActivity {
         }
         if (isStreakCompleteToday(afterStreak)) {
             result = { ...result, status: 'confirmed', reason: 'search-streak-verified', message: undefined }
-            this.bot.logger.info(false, 'SEARCH-API-REPORT', 'Bing Search Streak confirmed complete for today')
+            this.bot.logger.info(false, 'SEARCH-API-REPORT', '已确认今日必应搜索连续记录完成')
         } else {
-            this.bot.logger.info(
-                false,
-                'SEARCH-API-REPORT',
-                "One API search attempted; today's Bing Search Streak is not yet confirmed"
-            )
+            this.bot.logger.info(false, 'SEARCH-API-REPORT', '已尝试一次 API 搜索；今日必应搜索连续记录尚未确认')
         }
         if (after) this.reconcileActivities(account, after, progress)
         this.bot.recordActivity('browser-search-api-report', {

@@ -37,7 +37,7 @@ export class BingSearchPage extends BaseActivity {
                 this.bot.logger.warn(
                     isMobile,
                     context,
-                    `Search attempt ${attempt}/${maxAttempts} failed${retry ? `; ${recovery} before retry` : ''}` +
+                    `搜索尝试 ${attempt}/${maxAttempts} 失败${retry ? `; ${recovery} before retry` : ''}` +
                         ` | query=${JSON.stringify(query)} | ${message}`
                 )
                 this.bot.logger.debug(isMobile, 'SEARCH-DETAIL', error instanceof Error ? error : String(error))
@@ -88,7 +88,7 @@ export class BingSearchPage extends BaseActivity {
         } catch (error) {
             this.bot.signal.throwIfAborted()
             if (page.isClosed()) throw error
-            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-DETAIL', `Bing reload failed | ${String(error)}`)
+            this.bot.logger.debug(this.bot.isMobile, 'SEARCH-DETAIL', `Bing reload 失败 | ${String(error)}`)
             await this.open(page)
         }
     }

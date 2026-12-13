@@ -149,7 +149,7 @@ export class BrowserRewardsData implements TaskDataSource {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'BROWSER-MODE',
-                `Page read failed | route=${route} | ${error instanceof Error ? error.message : String(error)}`
+                `页面读取失败 | route=${route} | ${error instanceof Error ? error.message : String(error)}`
             )
             return null
         } finally {

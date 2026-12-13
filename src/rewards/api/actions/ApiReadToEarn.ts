@@ -168,7 +168,7 @@ export class ApiReadToEarn extends BaseActivity {
                 this.bot.logger.info(
                     this.bot.isMobile,
                     'READ-DELAY',
-                    `Waiting before next read report | activity=read-to-earn | report=${report} | waitMs=${delay}`
+                    `下一次阅读上报前等待 | activity=read-to-earn | report=${report} | waitMs=${delay}`
                 )
                 await this.bot.utils.wait(delay)
             }

@@ -56,7 +56,7 @@ export class VisualSearchClient {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BCID',
-                    `kblob returned no redirectUrl | status=${response.status} | transport=node-http`
+                    `kblob 未返回 redirectUrl | status=${response.status} | transport=node-http`
                 )
                 return null
             }
@@ -67,7 +67,7 @@ export class VisualSearchClient {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BCID',
-                    `kblob returned an invalid Bing Visual Search URL | status=${response.status}` +
+                    `kblob 返回了无效的必应视觉搜索 URL | status=${response.status}` +
                         ` | origin=${redirect.origin} | path=${redirect.pathname}` +
                         ` | hasBcid=${Boolean(redirect.searchParams.get('bcid'))}`
                 )
@@ -88,7 +88,7 @@ export class VisualSearchClient {
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'VISUAL-SEARCH-BCID',
-                `Failed to acquire visual search | ${error instanceof Error ? error.message : String(error)}`
+                `获取视觉搜索失败 | ${error instanceof Error ? error.message : String(error)}`
             )
             return null
         }
@@ -139,7 +139,7 @@ export class VisualSearchClient {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'VISUAL-SEARCH-BCID',
-                `HPImageArchive lookup failed | ${error instanceof Error ? error.message : String(error)}` +
+                `HPImageArchive lookup 失败 | ${error instanceof Error ? error.message : String(error)}` +
                     ' - using the static seed'
             )
         }

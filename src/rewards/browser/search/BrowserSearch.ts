@@ -272,7 +272,7 @@ export class BrowserSearch extends BaseActivity {
             this.bot.logger.warn(
                 isMobile,
                 'SEARCH-RANDOM-SCROLL',
-                `Skipped optional results scroll | ${error instanceof Error ? error.message : String(error)}`
+                `已跳过可选的结果滚动 | ${error instanceof Error ? error.message : String(error)}`
             )
         }
     }
@@ -297,7 +297,7 @@ export class BrowserSearch extends BaseActivity {
                     this.bot.logger.warn(
                         isMobile,
                         'SEARCH-RANDOM-CLICK',
-                        `Search-result tab crashed; skipping optional visit | url=${resultPage.url()}`
+                        `搜索结果标签页崩溃；跳过可选访问 | url=${resultPage.url()}`
                     )
                     visit.abort(new Error('Search-result tab crashed'))
                 })
@@ -340,7 +340,7 @@ export class BrowserSearch extends BaseActivity {
                     this.bot.logger.debug(
                         isMobile,
                         'SEARCH-RANDOM-CLICK',
-                        `Optional result click failed | attempt=${attempt}/${RESULT_CLICK_ATTEMPTS} | ${error instanceof Error ? error.message : String(error)}`
+                        `Optional result click 失败 | attempt=${attempt}/${RESULT_CLICK_ATTEMPTS} | ${error instanceof Error ? error.message : String(error)}`
                     )
 
                     if (
@@ -360,7 +360,7 @@ export class BrowserSearch extends BaseActivity {
                 this.bot.logger.warn(
                     isMobile,
                     'SEARCH-RANDOM-CLICK',
-                    `Skipped optional result visit | ${error instanceof Error ? error.message.split(/\r?\n/, 1)[0] : String(error)}`
+                    `已跳过可选的结果访问 | ${error instanceof Error ? error.message.split(/\r?\n/, 1)[0] : String(error)}`
                 )
         } finally {
             try {

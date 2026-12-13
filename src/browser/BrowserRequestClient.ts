@@ -291,7 +291,7 @@ export class BrowserRequestClient {
         this.bot.logger.debug(
             this.bot.isMobile,
             'BROWSER-FETCH',
-            `In-page fetch failed | url=${config.url} | error=${result.error}` +
+            `页内 fetch 失败 | url=${config.url} | error=${result.error}` +
                 ` | pageOrigin=${result.pageOrigin} | errorName=${result.errorName}` +
                 ` | online=${result.online ?? 'unknown'} | networkError=${networkError ?? 'unavailable'}` +
                 ` | redirect=${redirect ?? 'none-observed'} | blockedDirective=${result.blockedDirective ?? 'none-observed'}`
@@ -404,7 +404,7 @@ export class BrowserRequestClient {
                     this.bot.logger.debug(
                         this.bot.isMobile,
                         'BROWSER-FETCH',
-                        `Helper page navigation failed | origin=${origin} | ${error instanceof Error ? error.message : String(error)}`
+                        `辅助页面导航失败 | origin=${origin} | ${error instanceof Error ? error.message : String(error)}`
                     )
                 }
 
@@ -428,7 +428,7 @@ export class BrowserRequestClient {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'BROWSER-FETCH',
-                    `Could not open helper page | origin=${origin} | ${error instanceof Error ? error.message : String(error)}`
+                    `无法打开辅助页面 | origin=${origin} | ${error instanceof Error ? error.message : String(error)}`
                 )
                 return null
             } finally {

@@ -48,14 +48,14 @@ class BrowserManager {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'BROWSER-SECURITY',
-                    'TLS certificate verification is disabled by proxy.ignoreCertificateErrors'
+                    'TLS 证书验证已被 proxy.ignoreCertificateErrors 禁用'
                 )
             }
 
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'BROWSER',
-                `Launching bundled Chromium | headless=${runtime.headless} (${runtime.headlessReason}) | platform=${process.platform}/${process.arch} | clicks=GhostCursor | proxy=${hasProxy ? 'yes' : 'no'} | tls=${ignoreCertificateErrors ? 'verification-disabled' : 'verified'} | sandbox=${runtime.sandboxDisabled ? 'disabled-root' : 'enabled'}`
+                `正在启动内置 Chromium | headless=${runtime.headless} (${runtime.headlessReason}) | platform=${process.platform}/${process.arch} | clicks=GhostCursor | proxy=${hasProxy ? 'yes' : 'no'} | tls=${ignoreCertificateErrors ? 'verification-disabled' : 'verified'} | sandbox=${runtime.sandboxDisabled ? 'disabled-root' : 'enabled'}`
             )
 
             try {
@@ -73,21 +73,21 @@ class BrowserManager {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'BROWSER-ENGINE',
-                    `Detected bundled engine "${version}" | isRealEdge=${isRealEdge} | browser and app Chrome versions follow this engine`
+                    `检测到内置引擎 "${version}" | isRealEdge=${isRealEdge} | 浏览器与应用 Chrome 版本均以此引擎为准`
                 )
             } catch (error) {
                 await browser?.close().catch(() => undefined)
                 this.rootBrowser = null
                 this.rootAccountEmail = ''
                 const errorMessage = error instanceof Error ? error.message : String(error)
-                this.bot.logger.error(this.bot.isMobile, 'BROWSER', `Browser launch failed: ${errorMessage}`)
+                this.bot.logger.error(this.bot.isMobile, 'BROWSER', `浏览器启动失败: ${errorMessage}`)
                 throw error
             }
         } else {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'BROWSER',
-                `Reusing Chromium process | platform=${process.platform}/${process.arch} | account=${account.email}`
+                `正在复用 Chromium 进程 | platform=${process.platform}/${process.arch} | account=${account.email}`
             )
         }
 
@@ -99,7 +99,7 @@ class BrowserManager {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'SESSION',
-                    `Cleaned saved session | unrelatedCookiesRemoved=${session.unrelatedCookiesRemoved} | originsRemoved=${session.originsRemoved} | keeping=Microsoft/Bing/MSN cookies`
+                    `已清理已保存的会话 | unrelatedCookiesRemoved=${session.unrelatedCookiesRemoved} | originsRemoved=${session.originsRemoved} | keeping=Microsoft/Bing/MSN cookies`
                 )
             }
 
@@ -121,32 +121,28 @@ class BrowserManager {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'SESSION',
-                    `Restoring saved browser session | cookies=${restoredStorageState.cookies.length} | origins=${restoredStorageState.origins.length} | ageMinutes=${ageMinutes}` +
+                    `正在恢复已保存的浏览器会话 | cookies=${restoredStorageState.cookies.length} | origins=${restoredStorageState.origins.length} | ageMinutes=${ageMinutes}` +
                         (session.expiredCookiesRemoved
                             ? ` | expiredCookiesRemoved=${session.expiredCookiesRemoved}`
                             : '')
                 )
             } else if (fresh) {
-                this.bot.logger.info(this.bot.isMobile, 'SESSION', 'Starting a fresh sign-in without saved cookies')
+                this.bot.logger.info(this.bot.isMobile, 'SESSION', '不使用已保存的 Cookie，开始全新登录')
             } else if (session?.storageState) {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'SESSION',
-                    `Discarding saved cookies because the paired fingerprint is unavailable or incompatible | shouldUseFingerprint=${shouldUseFingerprint} | savedFingerprintPresent=${!!session.fingerprint} | profileMatch=${profileMatches} | localeMatch=${!!savedFingerprint && fingerprintMatchesLocale(savedFingerprint, this.bot.accountLocale)}`
+                    `因配对指纹不可用或不兼容，正在丢弃已保存的 Cookie | shouldUseFingerprint=${shouldUseFingerprint} | savedFingerprintPresent=${!!session.fingerprint} | profileMatch=${profileMatches} | localeMatch=${!!savedFingerprint && fingerprintMatchesLocale(savedFingerprint, this.bot.accountLocale)}`
                 )
             } else {
-                this.bot.logger.info(
-                    this.bot.isMobile,
-                    'SESSION',
-                    'No saved browser session found; login may be required'
-                )
+                this.bot.logger.info(this.bot.isMobile, 'SESSION', '未找到已保存的浏览器会话；可能需要登录')
             }
 
             if (savedFingerprint && !reuseFingerprint) {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'BROWSER-FINGERPRINT',
-                    `Saved fingerprint locale or browser profile changed; generating a replacement for ${this.bot.accountLocale.locale}`
+                    `已保存指纹的区域设置或浏览器配置已更改；正在为以下项生成替代： ${this.bot.accountLocale.locale}`
                 )
             }
 
@@ -185,10 +181,10 @@ class BrowserManager {
             const isMobile = this.bot.isMobile
             context.on('page', p => {
                 onBrowserPageCrash(p, () =>
-                    this.bot.logger.warn(isMobile, 'BROWSER', `Browser tab crashed | url=${p.url()}`)
+                    this.bot.logger.warn(isMobile, 'BROWSER', `浏览器标签页崩溃 | url=${p.url()}`)
                 )
             })
-            context.on('close', () => this.bot.logger.debug(this.bot.isMobile, 'BROWSER', 'Browser context closed'))
+            context.on('close', () => this.bot.logger.debug(this.bot.isMobile, 'BROWSER', '浏览器上下文已关闭'))
 
             if (shouldUseFingerprint) {
                 if (session?.storageState && !profileMatches) {
@@ -200,7 +196,7 @@ class BrowserManager {
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'BROWSER',
-                `Created context | profile=${this.bot.isMobile ? 'android-browser' : 'rewards-desktop-app'} | engine=${browser.version()} | locale=${this.bot.accountLocale.locale} | Accept-Language="${this.bot.accountLocale.acceptLanguage}" | User-Agent: "${fingerprint.fingerprint.navigator.userAgent}"`
+                `已创建上下文 | profile=${this.bot.isMobile ? 'android-browser' : 'rewards-desktop-app'} | engine=${browser.version()} | locale=${this.bot.accountLocale.locale} | Accept-Language="${this.bot.accountLocale.acceptLanguage}" | User-Agent: "${fingerprint.fingerprint.navigator.userAgent}"`
             )
             this.bot.logger.debug(
                 this.bot.isMobile,
@@ -223,7 +219,7 @@ class BrowserManager {
         if (!browser) return
 
         await browser.close().catch(() => undefined)
-        this.bot.logger.debug(this.bot.isMobile, 'CLOSE-BROWSER', 'Chromium process closed')
+        this.bot.logger.debug(this.bot.isMobile, 'CLOSE-BROWSER', 'Chromium 进程已关闭')
     }
 
     private async generateFingerprint(isMobile: boolean): Promise<BrowserFingerprintWithHeaders> {

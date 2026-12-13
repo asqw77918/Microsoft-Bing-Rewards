@@ -13,7 +13,7 @@ export class VisualSearchActivation extends BaseActivity {
     async click(target: ParsedOffer): Promise<ActivationOutcome> {
         const sourcePage = this.navigator.getActivePage()
         if (!sourcePage) {
-            this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BROWSER', 'Browser page unavailable for activation')
+            this.bot.logger.warn(this.bot.isMobile, 'VISUAL-SEARCH-BROWSER', '浏览器页面不可用，无法激活')
             return activationOutcome('unconfirmed', 'activation-page-unavailable', target.offerId)
         }
 
@@ -34,7 +34,7 @@ export class VisualSearchActivation extends BaseActivity {
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BROWSER',
-                    `No rendered visual-search activation control matched | offerId=${target.offerId}`
+                    `未匹配到渲染的视觉搜索激活控件 | offerId=${target.offerId}`
                 )
                 return activationOutcome('unconfirmed', 'activation-control-missing', target.offerId)
             }

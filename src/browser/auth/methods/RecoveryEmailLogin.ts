@@ -23,14 +23,14 @@ export class RecoveryLogin {
             await ghostClick(page, input, timeout, this.bot.signal)
             await input.fill(email, { timeout })
             await input.press('Enter', { timeout })
-            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-RECOVERY', 'Recovery email submitted; waiting for response')
+            this.bot.logger.debug(this.bot.isMobile, 'LOGIN-RECOVERY', '恢复邮箱 已提交; waiting for response')
             return true
         } catch (error) {
             this.bot.signal.throwIfAborted()
             this.bot.logger.warn(
                 this.bot.isMobile,
                 'LOGIN-RECOVERY',
-                `Failed to fill email input: ${error instanceof Error ? error.message : String(error)}`
+                `填写邮箱输入失败: ${error instanceof Error ? error.message : String(error)}`
             )
             return false
         }
@@ -59,7 +59,7 @@ export class RecoveryLogin {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'LOGIN-RECOVERY',
-                    'Recovery email response received; checking next sign-in state'
+                    '恢复邮箱 response received; checking next sign-in state'
                 )
                 return
             }
@@ -68,23 +68,15 @@ export class RecoveryLogin {
                 throw new Error('Recovery email is required because interactive stdin is unavailable')
             }
 
-            this.bot.logger.info(
-                this.bot.isMobile,
-                'LOGIN-RECOVERY',
-                'No recovery email provided, will prompt user for input'
-            )
+            this.bot.logger.info(this.bot.isMobile, 'LOGIN-RECOVERY', '未提供恢复邮箱，将提示用户输入')
 
             for (let attempt = 1; attempt <= this.maxManualAttempts; attempt++) {
-                this.bot.logger.info(
-                    this.bot.isMobile,
-                    'LOGIN-RECOVERY',
-                    `Starting attempt ${attempt}/${this.maxManualAttempts}`
-                )
+                this.bot.logger.info(this.bot.isMobile, 'LOGIN-RECOVERY', `开始第 ${attempt}/${this.maxManualAttempts}`)
 
                 this.bot.logger.info(
                     this.bot.isMobile,
                     'LOGIN-RECOVERY',
-                    `Prompting user for email input (timeout: ${this.maxManualSeconds}s)`
+                    `正在提示用户输入邮箱 (timeout: ${this.maxManualSeconds}s)`
                 )
 
                 const email = await promptInput({
@@ -97,7 +89,7 @@ export class RecoveryLogin {
                     this.bot.logger.warn(
                         this.bot.isMobile,
                         'LOGIN-RECOVERY',
-                        `No or invalid email input received (attempt ${attempt}/${this.maxManualAttempts})`
+                        `未收到邮箱输入或输入无效 (attempt ${attempt}/${this.maxManualAttempts})`
                     )
 
                     if (attempt === this.maxManualAttempts) {
@@ -119,14 +111,14 @@ export class RecoveryLogin {
                     continue
                 }
 
-                this.bot.logger.debug(this.bot.isMobile, 'LOGIN-RECOVERY', 'Valid recovery email received from user')
+                this.bot.logger.debug(this.bot.isMobile, 'LOGIN-RECOVERY', '已收到用户提供的有效恢复邮箱')
 
                 const filled = await this.fillEmail(page, email)
                 if (!filled) {
                     this.bot.logger.error(
                         this.bot.isMobile,
                         'LOGIN-RECOVERY',
-                        `Failed to fill email input field (attempt ${attempt}/${this.maxManualAttempts})`
+                        `填写邮箱输入失败 field (attempt ${attempt}/${this.maxManualAttempts})`
                     )
 
                     if (attempt === this.maxManualAttempts) {
@@ -145,7 +137,7 @@ export class RecoveryLogin {
                     this.bot.logger.warn(
                         this.bot.isMobile,
                         'LOGIN-RECOVERY',
-                        `Error from page: "${errorMessage}" (attempt ${attempt}/${this.maxManualAttempts})`
+                        `页面返回错误: "${errorMessage}" (attempt ${attempt}/${this.maxManualAttempts})`
                     )
 
                     if (attempt === this.maxManualAttempts) {
@@ -159,7 +151,7 @@ export class RecoveryLogin {
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'LOGIN-RECOVERY',
-                    'Recovery email response received; checking next sign-in state'
+                    '恢复邮箱 response received; checking next sign-in state'
                 )
                 return
             }
@@ -167,7 +159,7 @@ export class RecoveryLogin {
             throw new Error(`Email input failed after ${this.maxManualAttempts} attempts`)
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : String(error)
-            this.bot.logger.error(this.bot.isMobile, 'LOGIN-RECOVERY', `Fatal error: ${errorMsg}`)
+            this.bot.logger.error(this.bot.isMobile, 'LOGIN-RECOVERY', `致命错误: ${errorMsg}`)
             throw error
         }
     }
