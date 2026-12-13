@@ -52,17 +52,17 @@ npm start
 
 运行前请先编辑 [config.json](config.example.json)。
 
-| 设置项 | 用途 |
-| ---------------------------------- | -------------------------------------------------------------- |
-| `rewardsMode: "browser"` | 通过渲染卡片和 GhostCursor 完成网页活动 |
-| `rewardsMode: "api"` | 保存登录会话，关闭浏览器后改用 HTTP 方式执行 |
-| `searchSettings.parallelSearching` | 开启后，桌面端与移动端任务可并行（重叠）执行 |
-| `workers` | 启用或禁用各个任务项 |
-| `taskDelay` | 各项活动之间的延迟 |
-| `searchSettings.searchDelay` | 每次搜索之间的延迟 |
-| `searchSettings.useAccountLocale` | 根据账户所属国家/地区选择搜索关键词 |
-| `ensureStreakProtection` | 在两种模式下均通过 HTTP 启用并校验连续签到保护 |
-| `experimental` | 实验性可选功能，默认关闭 |
+| 设置项                             | 用途                                           |
+| ---------------------------------- | ---------------------------------------------- |
+| `rewardsMode: "browser"`           | 通过渲染卡片和 GhostCursor 完成网页活动        |
+| `rewardsMode: "api"`               | 保存登录会话，关闭浏览器后改用 HTTP 方式执行   |
+| `searchSettings.parallelSearching` | 开启后，桌面端与移动端任务可并行（重叠）执行   |
+| `workers`                          | 启用或禁用各个任务项                           |
+| `taskDelay`                        | 各项活动之间的延迟                             |
+| `searchSettings.searchDelay`       | 每次搜索之间的延迟                             |
+| `searchSettings.useAccountLocale`  | 根据账户所属国家/地区选择搜索关键词            |
+| `ensureStreakProtection`           | 在两种模式下均通过 HTTP 启用并校验连续签到保护 |
+| `experimental`                     | 实验性可选功能，默认关闭                       |
 
 完整选项见[设置参考](docs/usage.md#settings-reference)。
 
