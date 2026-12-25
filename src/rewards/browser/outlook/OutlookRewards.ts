@@ -1,13 +1,11 @@
-import type { Locator, Page } from 'patchright'
+import type { Frame, Locator, Page } from 'patchright'
 import { BrowserTaskPage } from '../../../browser/BrowserTaskPage'
 import { browserTimeout } from '../../../browser/BrowserTiming'
 import { activityResult, type ActivityResult } from '../../shared/ActivityResult'
 import { BaseActivity } from '../../shared/activities/BaseActivity'
 
 const MAIL = 'https://outlook.live.com/mail/0/'
-const ENTRY = 'button#owaRewardsBtn_container'
-const GROUP = '在 Outlook 中探索'
-const PROGRESS = `${GROUP} 的进度`
+const ENTRY = 'button#owaRewardsBtn_container, button[aria-label="积分商城"], button[aria-label="Microsoft Rewards"]'
 const TAG = 'OUTLOOK-REWARDS'
 const MAX_CARDS = 3
 const MAX_ATTEMPTS_PER_CARD = 3
@@ -16,11 +14,11 @@ const POST_CLICK_WAIT_MS = 2500
 const CARD = 'div.rounded-cornerCardDefault:has(.text-globalBody2Strong):has(.rounded-cornerCircular p.text-metadata)'
 const CONTROL = 'a[href], button, [role="button"], [role="link"]'
 const DISABLED = '[aria-disabled="true"], [inert], [disabled], [data-disabled], [download]'
-const PANEL_ORIGINS = new Set(['https://outlook.live.com', 'https://www.bing.com', 'https://rewards.bing.com'])
 
 interface ExploreGroup {
     panel: Locator
     progress: number | null
+    page: Page
 }
 
 interface Card {
@@ -109,7 +107,7 @@ export class OutlookRewards extends BaseActivity {
                     current = restored
                 }
                 await this.bot.utils.wait(POST_CLICK_WAIT_MS)
-                const latest = await this.findGroup(page, true)
+                const latest = await this.findGroup(current.page, true)
                 const completed = latest ? await this.cardCompleted(latest.panel, next.key) : false
                 if (completed) {
                     processedCards++
@@ -136,7 +134,7 @@ export class OutlookRewards extends BaseActivity {
                     )
                 }
             }
-            const finalGroup = await this.findGroup(page, true)
+            const finalGroup = await this.findGroup(current.page, true)
             if (finalGroup?.progress === 100) return activityResult('confirmed', 'outlook-rewards-complete')
             const attemptedCards = [...attempts.keys()]
             const allAttemptedComplete =
@@ -157,54 +155,142 @@ export class OutlookRewards extends BaseActivity {
     }
 
     private async openGroup(page: Page): Promise<ExploreGroup | null> {
-        const entry = page.locator(ENTRY)
-        const timeout = browserTimeout(this.bot, 'optional')
-        if (
-            !(await entry.waitFor({ state: 'visible', timeout }).then(
-                () => true,
-                () => false
-            ))
+        const context = page.context()
+        const entry = page.locator(ENTRY).first()
+        const navigation = browserTimeout(this.bot, 'navigation')
+        const entryVisible = await entry.waitFor({ state: 'visible', timeout: navigation }).then(
+            () => true,
+            () => false
         )
+        if (!entryVisible) {
+            this.bot.logger.warn(false, TAG, `Outlook 积分商城入口未出现 | timeoutMs=${navigation} | url=${page.url()}`)
             return null
-        if ((await entry.getAttribute('aria-expanded', { timeout })) !== 'true') await entry.click({ timeout })
-        const stopAt = Date.now() + timeout
-        while (Date.now() < stopAt) {
+        }
+        const beforePages = new Set(context.pages())
+        const readExpanded = async (): Promise<boolean> =>
+            (await entry.getAttribute('aria-expanded', { timeout: 5000 }).catch(() => null)) === 'true'
+        let expanded = await readExpanded()
+        let clicks = 0
+        let lastClick = 0
+        const clickEntry = async (): Promise<void> => {
+            clicks += 1
+            lastClick = Date.now()
+            await entry.click({ timeout: navigation }).catch(error => {
+                this.bot.logger.debug(
+                    false,
+                    TAG,
+                    `点击 Outlook 积分商城入口失败 | ${error instanceof Error ? error.message : String(error)}`
+                )
+            })
+        }
+        if (!expanded) await clickEntry()
+        const deadline = Date.now() + Math.max(navigation, 30000)
+        while (Date.now() < deadline) {
             this.bot.signal.throwIfAborted()
-            const group = await this.findGroup(page, true)
-            if (group) return group
+            const pages = [
+                page,
+                ...context.pages().filter(candidate => !beforePages.has(candidate) && !candidate.isClosed())
+            ]
+            for (const candidate of pages) {
+                const group = await this.findGroup(candidate, true)
+                if (group) return group
+            }
+            if (!expanded) {
+                expanded = await readExpanded()
+                if (!expanded && clicks < 3 && Date.now() - lastClick > 5000) await clickEntry()
+            }
             await this.bot.utils.wait(250)
         }
+        const frames = [
+            page,
+            ...context.pages().filter(candidate => !beforePages.has(candidate) && !candidate.isClosed())
+        ].flatMap(candidate => candidate.frames().map(frame => frame.url()))
+        this.bot.logger.warn(
+            false,
+            TAG,
+            `Outlook Rewards 面板未出现 | expanded=${expanded} | clicks=${clicks} | url=${page.url()}` +
+                ` | frames=${JSON.stringify(frames.slice(0, 12))}`
+        )
         return null
     }
 
     private async findGroup(page: Page, expand = false): Promise<ExploreGroup | null> {
-        if (!isMail(page.url())) return null
-        const timeout = browserTimeout(this.bot, 'optional')
-        const groups: ExploreGroup[] = []
         for (const frame of page.frames()) {
-            const url = new URL(frame.url())
-            if (!PANEL_ORIGINS.has(url.origin)) continue
-            const heading = frame.getByRole('heading', { name: GROUP, level: 2, exact: true })
-            const toggle = frame
-                .getByRole('button', { name: GROUP, exact: true })
-                .and(frame.locator('[slot="trigger"][aria-controls]'))
-            const progress = frame.getByRole('progressbar', { name: PROGRESS, exact: true })
-            if ((await heading.count()) !== 1 || (await toggle.count()) !== 1 || (await progress.count()) !== 1)
-                continue
-            if (!(await heading.isVisible()) || !(await toggle.isVisible()) || !(await progress.isVisible())) continue
-            const id = await toggle.getAttribute('aria-controls', { timeout })
-            if (!id || !/^[\w:-]+$/.test(id)) continue
-            const value = await progress.getAttribute('aria-valuenow', { timeout })
-            const maximum = await progress.getAttribute('aria-valuemax', { timeout })
-            const percent = value !== null && /^\d+(?:\.\d+)?$/.test(value) && maximum === '100' ? Number(value) : null
-            const panel = frame.locator(`[id="${id}"]`)
-            if (percent !== 100 && (await toggle.getAttribute('aria-expanded', { timeout })) === 'false' && expand) {
-                await toggle.click({ timeout })
-            }
-            if (percent === 100 || ((await panel.count()) === 1 && (await panel.isVisible())))
-                groups.push({ panel, progress: percent })
+            const group = await this.findGroupInFrame(frame, expand)
+            if (group) return group
         }
-        return groups.length === 1 ? groups[0]! : null
+        return null
+    }
+
+    private async findGroupInFrame(frame: Frame, expand: boolean): Promise<ExploreGroup | null> {
+        let candidates: Array<{ id: string; expanded: boolean; percent: number | null }>
+        try {
+            candidates = await frame.evaluate(() => {
+                const visible = (element: Element): boolean => {
+                    const style = getComputedStyle(element)
+                    if (style.visibility === 'hidden' || style.display === 'none') return false
+                    const rect = element.getBoundingClientRect()
+                    return rect.width > 1 && rect.height > 1
+                }
+                const clean = (value: string | null | undefined): string =>
+                    (value ?? '')
+                        .replace(/[\u200b-\u200d\ufeff]/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                const found: Array<{ id: string; expanded: boolean; percent: number | null }> = []
+                const toggles = [
+                    ...document.querySelectorAll(
+                        'button[aria-controls][aria-expanded], button[slot="trigger"][aria-controls]'
+                    )
+                ].filter(visible)
+                for (const toggle of toggles) {
+                    const id = toggle.getAttribute('aria-controls') ?? ''
+                    if (!/^[\w:-]+$/.test(id)) continue
+                    if (!document.getElementById(id)) continue
+                    const label = clean(toggle.getAttribute('aria-label') || toggle.textContent)
+                    let heading = ''
+                    let scope: Element | null = toggle.parentElement
+                    for (let depth = 0; scope && depth < 6; depth++, scope = scope.parentElement) {
+                        const headingElement = [...scope.querySelectorAll('h1,h2,h3,h4')].find(element =>
+                            visible(element)
+                        )
+                        if (headingElement) {
+                            heading = clean(headingElement.textContent)
+                            break
+                        }
+                    }
+                    if (!/outlook/i.test(label) && !/outlook/i.test(heading)) continue
+                    let percent: number | null = null
+                    let row: Element | null = toggle.parentElement
+                    for (let depth = 0; row && depth < 6; depth++, row = row.parentElement) {
+                        const progress = row.querySelector('[role="progressbar"]')
+                        if (progress) {
+                            const now = Number(progress.getAttribute('aria-valuenow'))
+                            const maximum = Number(progress.getAttribute('aria-valuemax'))
+                            if (Number.isFinite(now) && maximum === 100) percent = now
+                            break
+                        }
+                    }
+                    found.push({ id, expanded: toggle.getAttribute('aria-expanded') === 'true', percent })
+                }
+                return found
+            })
+        } catch {
+            return null
+        }
+        const info = candidates.find(candidate => candidate.percent !== null) ?? candidates[0]
+        if (!info) return null
+        const panel = frame.locator(`[id=${JSON.stringify(info.id)}]`)
+        const toggle = frame.locator(`button[aria-controls=${JSON.stringify(info.id)}]`).first()
+        if (!info.expanded && expand) {
+            await toggle.click({ timeout: browserTimeout(this.bot, 'optional') }).catch(() => undefined)
+            await this.bot.utils.wait(500)
+        }
+        if (info.percent !== 100) {
+            const visible = await panel.isVisible().catch(() => false)
+            if (!visible) return null
+        }
+        return { panel, progress: info.percent, page: frame.page() }
     }
 
     private cardByTitle(panel: Locator, title: string): Locator {
