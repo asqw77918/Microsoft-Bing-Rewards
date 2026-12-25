@@ -12,6 +12,7 @@ import { DailyCheckIn } from '../../app/actions/DailyCheckIn'
 import { AppReward } from '../../app/actions/AppReward'
 import { AppPromotions } from '../../app/actions/AppPromotions'
 import { EdgeBrowsing } from '../edge/EdgeBrowsing'
+import { OutlookRewards } from '../../browser/outlook/OutlookRewards'
 import { runTaskWithDelay } from '../TaskPacing'
 import { withActivityBalance } from '../ActivityBalance'
 
@@ -75,6 +76,10 @@ export default class Activities {
 
     runVisualSearch(data: RewardsState) {
         return runTaskWithDelay(this.bot, () => new VisualSearch(this.bot).run(data), 'visual-search')
+    }
+
+    runOutlookRewards(data: RewardsState) {
+        return this.runControl('outlook-rewards', () => new OutlookRewards(this.bot).run(data))
     }
 
     runEdgeBrowsing(data: RewardsState, signal?: AbortSignal, onActivated?: () => void) {

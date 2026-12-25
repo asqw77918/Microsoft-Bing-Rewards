@@ -73,6 +73,7 @@ export interface ConfigWorkers {
     doReadToEarn: boolean
     doActivateSearchPerk: boolean
     doVisualSearch: boolean
+    doOutlookRewards: boolean
 }
 
 export interface ConfigActivities {

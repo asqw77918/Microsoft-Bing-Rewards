@@ -28,7 +28,8 @@
         "doDailyCheckIn": true,
         "doReadToEarn": true,
         "doActivateSearchPerk": true,
-        "doVisualSearch": true
+        "doVisualSearch": true,
+        "doOutlookRewards": true
     },
     "activities": {
         "urlReward": true,

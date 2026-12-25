@@ -75,7 +75,18 @@ export class ApiWorkflow implements AccountWorkflow {
             let taskData = data
             if (workers.doDailySet) taskData = await this.bot.activities.runDailySet(taskData)
             this.edgeBrowsing.start(taskData)
-            await this.runDesktopTasks(account, taskData)
+            if (workers.doOutlookRewards) {
+                // The Outlook mailbox task drives the Outlook web UI, so keep a desktop browser open
+                // while the desktop tasks run, then close it and continue over HTTP.
+                await this.bot.sessions.signIn(account, false, false)
+                try {
+                    await this.runDesktopTasks(account, taskData)
+                } finally {
+                    await this.closeLogin(account, false)
+                }
+            } else {
+                await this.runDesktopTasks(account, taskData)
+            }
             const desktopSearches = await this.bot.searchManager.planSearches()
 
             const desktopWork = async (): Promise<void> => {
@@ -141,6 +152,7 @@ export class ApiWorkflow implements AccountWorkflow {
             if (workers.doActivateSearchPerk) await this.bot.activities.activateSearchPerk(data)
             if (workers.doMorePromotions) await this.bot.activities.runMorePromotions(data)
             if (workers.doVisualSearch) await this.bot.activities.runVisualSearch(data)
+            if (workers.doOutlookRewards) await this.bot.activities.runOutlookRewards(data)
         })
     }
 }

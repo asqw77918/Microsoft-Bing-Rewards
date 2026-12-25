@@ -4,7 +4,10 @@ export function describeExecutionPlan(config: Config) {
     const appTasks = ['doDailyCheckIn', 'doAppPromotions', 'doReadToEarn'] as const
     const appApiWorkers = appTasks.filter(name => config.workers[name])
     const browser = config.rewardsMode === 'browser'
-    const desktopRequirements = browser ? ['rendered Rewards tasks'] : []
+    const desktopRequirements = [
+        ...(browser ? ['rendered Rewards tasks'] : []),
+        ...(config.workers.doOutlookRewards ? ['Outlook web mailbox (doOutlookRewards)'] : [])
+    ]
     const mobileRequirements = browser ? ['rendered Rewards tasks'] : []
     const session = (reasons: string[]) =>
         reasons.length

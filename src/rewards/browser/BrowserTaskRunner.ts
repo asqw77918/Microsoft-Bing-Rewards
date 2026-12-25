@@ -17,7 +17,8 @@ export class BrowserTaskRunner extends BaseActivity {
             !workers.doMorePromotions &&
             !workers.doActivateSearchPerk &&
             !workers.doPunchCards &&
-            !workers.doVisualSearch
+            !workers.doVisualSearch &&
+            !workers.doOutlookRewards
         )
             return seed
         const source = this.bot.activePage
@@ -97,6 +98,20 @@ export class BrowserTaskRunner extends BaseActivity {
             )
         } finally {
             await earnTask?.close()
+        }
+
+        if (workers.doOutlookRewards && !this.bot.isMobile) {
+            await this.bot.activities.runOutlookRewards(result)
+            try {
+                result = await this.bot.rewards.getTaskData()
+            } catch (error) {
+                this.bot.signal.throwIfAborted()
+                this.bot.logger.debug(
+                    this.bot.isMobile,
+                    'BROWSER-TASKS',
+                    `Task data refresh after Outlook Rewards failed | ${String(error)}`
+                )
+            }
         }
 
         result = this.rememberCompletedOffers(result, confirmed)

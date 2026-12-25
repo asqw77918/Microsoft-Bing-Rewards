@@ -224,7 +224,8 @@ Disables regular, bonus and Explore search workers, Visual Search and optional s
         "doMobileSearch": false,
         "doBonusSearches": false,
         "doActivateSearchPerk": false,
-        "doVisualSearch": false
+        "doVisualSearch": false,
+        "doOutlookRewards": false
     },
     "activities": {
         "searchOnBing": false
@@ -309,11 +310,17 @@ Set these fields inside `workers`. Enabled workers run when supported by the acc
 | `doBonusSearches`（额外奖励搜索）      | `false` | Bonus search offers.           | `CONFIG_WORKER_BONUS_SEARCHES`       |
 | `doActivateSearchPerk`（激活搜索特权） | `true`  | Search-perk activation.        | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
 | `doVisualSearch`（视觉搜索）           | `false` | Visual Search streak activity. | `CONFIG_WORKER_VISUAL_SEARCH`        |
+| `doOutlookRewards`（Outlook 邮箱奖励） | `false` | Outlook web Rewards panel.     | `CONFIG_WORKER_OUTLOOK_REWARDS`      |
 
 Daily Check-In runs once per account before Read to Earn. A fresh streak/promotion check skips
 completed check-ins, including after a restart; completion is verified from refreshed state or balance.
 Bonus claims are submitted only when a positive claimable total is known. Browser cards use flyout,
 `/earn` and `/dashboard` fallbacks; controls that still match ambiguously are left untouched.
+Outlook Rewards（Outlook 邮箱奖励）在桌面会话中打开 Outlook 网页版邮箱（`outlook.live.com/mail/0/`），点击邮箱里的
+Rewards 入口打开奖励面板，逐个访问面板中的任务卡片并停留 `searchSettings.searchResultVisitTime` 后关闭弹出的目标页。
+入口找不到时会依次回退到 Outlook 的 Rewards 路由、Bing Rewards 面板和 `rewards.bing.com/earn`。
+该任务只使用浏览器渲染的控件：浏览器模式在 `/earn` 任务之后执行；API 模式会临时登录一个桌面浏览器用于该任务，
+结束后关闭浏览器并继续使用 HTTP。邮箱需要交互式登录时会记录 `outlook-login-required` 并跳过。
 
 Inside `activities`:
 

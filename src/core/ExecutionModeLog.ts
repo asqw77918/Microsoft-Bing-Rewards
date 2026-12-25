@@ -34,6 +34,22 @@ export function logExecutionMode(bot: BotContext): void {
                 'doVisualSearch will use the rendered Rewards activation control and Bing Visual Search UI.'
             )
         }
+
+        if (bot.config.workers.doOutlookRewards) {
+            bot.logger.debug(
+                'main',
+                'REWARDS-MODE',
+                'doOutlookRewards opens the Outlook web mailbox (outlook.live.com) and completes the Microsoft Rewards panel cards it finds.'
+            )
+        }
+    }
+
+    if (!browserMode && bot.config.workers.doOutlookRewards) {
+        bot.logger.special(
+            'main',
+            'REWARDS-MODE',
+            'doOutlookRewards signs in a desktop browser for the Outlook web mailbox task, then closes it before HTTP searches.'
+        )
     }
 
     if (bot.config.workers.doClaimBonusPoints) {

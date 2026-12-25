@@ -59,6 +59,8 @@ services:
             CONFIG_GLOBAL_TIMEOUT: '45sec'
             # 激活视觉搜索连续打卡并执行视觉搜索
             CONFIG_WORKER_VISUAL_SEARCH: 'true'
+            # 打开 Outlook 网页版邮箱并完成其中的 Rewards 面板任务
+            CONFIG_WORKER_OUTLOOK_REWARDS: 'true'
             # 随机滚动搜索结果
             CONFIG_SEARCH_SCROLL_RANDOM: 'true'
             # 每个搜索结果的停留时间

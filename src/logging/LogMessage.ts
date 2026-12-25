@@ -16,7 +16,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
     'punchcard-data': 'Punchcard data',
     'browser-search-api-report': 'Experimental API search',
     'visual-search': 'Visual Search',
-    'edge-browsing': 'Edge browsing'
+    'edge-browsing': 'Edge browsing',
+    'outlook-rewards': 'Outlook Rewards'
 }
 
 const ACTIVITY_REASONS: Record<string, string> = {
@@ -45,7 +46,12 @@ const ACTIVITY_REASONS: Record<string, string> = {
     'activation-acknowledged': 'Activation acknowledged by the service',
     'already-active': 'Already activated',
     'already-complete': 'Already completed',
-    'mobile-not-applicable': 'Activity only applies to desktop'
+    'mobile-not-applicable': 'Activity only applies to desktop',
+    'outlook-login-required': 'The Outlook web mailbox requires an interactive sign-in',
+    'outlook-mailbox-unavailable': 'The Outlook web mailbox could not be loaded',
+    'outlook-rewards-panel-not-found': 'The Rewards panel was not found in the Outlook web mailbox',
+    'outlook-rewards-complete': 'Outlook Rewards cards were completed',
+    'outlook-rewards-incomplete': 'Outlook Rewards cards were visited, but completion was not confirmed'
 }
 
 export function activityLabel(activity: string): string {
