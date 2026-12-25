@@ -101,7 +101,7 @@ export class BrowserTaskRunner extends BaseActivity {
         }
 
         if (workers.doOutlookRewards && !this.bot.isMobile) {
-            await this.bot.activities.runOutlookRewards(result)
+            await this.bot.activities.runOutlookRewards()
             try {
                 result = await this.bot.rewards.getTaskData()
             } catch (error) {

@@ -78,8 +78,8 @@ export default class Activities {
         return runTaskWithDelay(this.bot, () => new VisualSearch(this.bot).run(data), 'visual-search')
     }
 
-    runOutlookRewards(data: RewardsState) {
-        return this.runControl('outlook-rewards', () => new OutlookRewards(this.bot).run(data))
+    runOutlookRewards() {
+        return this.runControl('outlook-rewards', () => new OutlookRewards(this.bot).run())
     }
 
     runEdgeBrowsing(data: RewardsState, signal?: AbortSignal, onActivated?: () => void) {

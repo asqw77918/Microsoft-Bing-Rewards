@@ -316,11 +316,10 @@ Daily Check-In runs once per account before Read to Earn. A fresh streak/promoti
 completed check-ins, including after a restart; completion is verified from refreshed state or balance.
 Bonus claims are submitted only when a positive claimable total is known. Browser cards use flyout,
 `/earn` and `/dashboard` fallbacks; controls that still match ambiguously are left untouched.
-Outlook Rewards（Outlook 邮箱奖励）在桌面会话中打开 Outlook 网页版邮箱（`outlook.live.com/mail/0/`），点击邮箱里的
-Rewards 入口打开奖励面板，逐个访问面板中的任务卡片并停留 `searchSettings.searchResultVisitTime` 后关闭弹出的目标页。
-入口找不到时会依次回退到 Outlook 的 Rewards 路由、Bing Rewards 面板和 `rewards.bing.com/earn`。
-该任务只使用浏览器渲染的控件：浏览器模式在 `/earn` 任务之后执行；API 模式会临时登录一个桌面浏览器用于该任务，
-结束后关闭浏览器并继续使用 HTTP。邮箱需要交互式登录时会记录 `outlook-login-required` 并跳过。
+Outlook Rewards（Outlook 邮箱奖励）只打开 Outlook 网页版的「积分商城」，处理「在 Outlook 中探索」分组。
+每轮最多点击 3 张卡片，每张最多尝试 3 次；每次点击后返回 Outlook 等待 2.5 秒检查状态，仍未完成就重试，三次后跳过。
+卡片可链接到任意 HTTPS 域名。点击本身触发奖励，不需要播放视频或等待观看时长。
+浏览器模式在 `/earn` 任务之后执行；API 模式会临时打开桌面浏览器。邮箱需要交互式登录时会记录 `outlook-login-required`。
 
 Inside `activities`:
 

@@ -152,7 +152,7 @@ export class ApiWorkflow implements AccountWorkflow {
             if (workers.doActivateSearchPerk) await this.bot.activities.activateSearchPerk(data)
             if (workers.doMorePromotions) await this.bot.activities.runMorePromotions(data)
             if (workers.doVisualSearch) await this.bot.activities.runVisualSearch(data)
-            if (workers.doOutlookRewards) await this.bot.activities.runOutlookRewards(data)
+            if (workers.doOutlookRewards) await this.bot.activities.runOutlookRewards()
         })
     }
 }
