@@ -11,6 +11,9 @@ const MAX_CARDS = 3
 const MAX_ATTEMPTS_PER_CARD = 3
 const POPUP_SETTLE_MS = 800
 const POST_CLICK_WAIT_MS = 2500
+const CLICK_HIT_TEST_TIMEOUT_MS = 5000
+const CLICK_HIT_TEST_INTERVAL_MS = 250
+const CLICK_ACTION_TIMEOUT_MS = 5000
 const CARD = 'div.rounded-cornerCardDefault:has(.text-globalBody2Strong):has(.rounded-cornerCircular p.text-metadata)'
 const CONTROL = 'a[href], button, [role="button"], [role="link"]'
 const DISABLED = '[aria-disabled="true"], [inert], [disabled], [data-disabled], [download]'
@@ -88,8 +91,27 @@ export class OutlookRewards extends BaseActivity {
                         processedCards++
                         continue
                     }
-                    await next.control.click({ timeout: browserTimeout(this.bot, 'optional') })
-                    await this.bot.utils.wait(POPUP_SETTLE_MS)
+                    const hitTarget = await this.waitForCardHitTarget(next.control)
+                    if (!hitTarget.ready) {
+                        this.bot.logger.warn(
+                            false,
+                            TAG,
+                            `任务卡点击点持续被覆盖，跳过本次尝试 | title=${JSON.stringify(next.key)} | blocker=${JSON.stringify(hitTarget.blocker)}`
+                        )
+                    } else {
+                        try {
+                            await next.control.click({
+                                timeout: Math.min(browserTimeout(this.bot, 'optional'), CLICK_ACTION_TIMEOUT_MS)
+                            })
+                            await this.bot.utils.wait(POPUP_SETTLE_MS)
+                        } catch (error) {
+                            this.bot.logger.warn(
+                                false,
+                                TAG,
+                                `Outlook 任务卡点击失败，将按卡片重试上限处理 | title=${JSON.stringify(next.key)} | ${error instanceof Error ? error.message : String(error)}`
+                            )
+                        }
+                    }
                 } finally {
                     page.off('popup', onPopup)
                     await Promise.allSettled([...popups].map(popup => popup.close()))
@@ -291,6 +313,41 @@ export class OutlookRewards extends BaseActivity {
             if (!visible) return null
         }
         return { panel, progress: info.percent, page: frame.page() }
+    }
+
+    private async waitForCardHitTarget(control: Locator): Promise<{ ready: boolean; blocker: string }> {
+        const deadline = Date.now() + CLICK_HIT_TEST_TIMEOUT_MS
+        let blocker = 'unknown'
+        while (Date.now() < deadline) {
+            this.bot.signal.throwIfAborted()
+            const result = await control
+                .evaluate(element => {
+                    const rect = element.getBoundingClientRect()
+                    if (rect.width <= 0 || rect.height <= 0) return { ready: false, blocker: 'target-not-rendered' }
+                    const hit = element.ownerDocument.elementFromPoint(
+                        rect.left + rect.width / 2,
+                        rect.top + rect.height / 2
+                    )
+                    const ready = hit !== null && (hit === element || element.contains(hit))
+                    if (ready) return { ready: true, blocker: 'none' }
+                    if (!(hit instanceof Element)) return { ready: false, blocker: 'no-hit-target' }
+                    const classes =
+                        typeof hit.className === 'string' ? hit.className.trim().split(/\s+/).slice(0, 4) : []
+                    const identity = [
+                        hit.tagName.toLowerCase(),
+                        hit.id ? `#${hit.id}` : '',
+                        ...classes.map(name => `.${name}`)
+                    ]
+                        .filter(Boolean)
+                        .join('')
+                    return { ready: false, blocker: identity || hit.tagName.toLowerCase() }
+                })
+                .catch(() => ({ ready: false, blocker: 'target-detached' }))
+            if (result.ready) return result
+            blocker = result.blocker
+            await this.bot.utils.wait(CLICK_HIT_TEST_INTERVAL_MS)
+        }
+        return { ready: false, blocker }
     }
 
     private cardByTitle(panel: Locator, title: string): Locator {
