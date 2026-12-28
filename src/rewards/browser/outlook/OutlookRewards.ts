@@ -22,6 +22,7 @@ interface ExploreGroup {
     panel: Locator
     progress: number | null
     page: Page
+    frame: Frame
 }
 
 interface Card {
@@ -71,6 +72,7 @@ export class OutlookRewards extends BaseActivity {
             this.bot.logger.info(false, TAG, `Outlook 原生任务组已打开 | progress=${current.progress ?? 'unknown'}%`)
             while (processedCards < MAX_CARDS) {
                 signal.throwIfAborted()
+                await this.dismissSettingsPanel(page)
                 const cards = await this.readCards(current.panel)
                 const next = cards.find(card => !card.complete && (attempts.get(card.key) ?? 0) < MAX_ATTEMPTS_PER_CARD)
                 if (!next) break
@@ -91,7 +93,7 @@ export class OutlookRewards extends BaseActivity {
                         processedCards++
                         continue
                     }
-                    const hitTarget = await this.waitForCardHitTarget(next.control)
+                    const hitTarget = await this.waitForCardHitTarget(next.control, current.frame)
                     if (!hitTarget.ready) {
                         this.bot.logger.warn(
                             false,
@@ -312,39 +314,131 @@ export class OutlookRewards extends BaseActivity {
             const visible = await panel.isVisible().catch(() => false)
             if (!visible) return null
         }
-        return { panel, progress: info.percent, page: frame.page() }
+        return { panel, progress: info.percent, page: frame.page(), frame }
     }
 
-    private async waitForCardHitTarget(control: Locator): Promise<{ ready: boolean; blocker: string }> {
+    private async dismissSettingsPanel(page: Page): Promise<void> {
+        for (const frame of page.frames()) {
+            const settingsOpen = await frame
+                .evaluate(() => {
+                    const visible = (element: Element): boolean => {
+                        const style = getComputedStyle(element)
+                        const rect = element.getBoundingClientRect()
+                        return (
+                            style.display !== 'none' &&
+                            style.visibility !== 'hidden' &&
+                            rect.width > 1 &&
+                            rect.height > 1
+                        )
+                    }
+                    const heading = [...document.querySelectorAll('h1,h2,h3,[role="heading"]')].some(
+                        element => visible(element) && /^(?:settings|设置)$/i.test((element.textContent ?? '').trim())
+                    )
+                    const activeOverlay = [...document.querySelectorAll('#fluent-default-layer-host .ms-Overlay')].some(
+                        element => {
+                            const style = getComputedStyle(element)
+                            return visible(element) && style.pointerEvents !== 'none'
+                        }
+                    )
+                    return heading && activeOverlay
+                })
+                .catch(() => false)
+            if (!settingsOpen) continue
+
+            this.bot.logger.info(false, TAG, '检测到 Outlook 设置任务窗口，按 Escape 返回 Rewards 面板')
+            await frame
+                .page()
+                .keyboard.press('Escape')
+                .catch(() => undefined)
+            await this.bot.utils.wait(POPUP_SETTLE_MS)
+            return
+        }
+    }
+
+    private async waitForCardHitTarget(control: Locator, frame: Frame): Promise<{ ready: boolean; blocker: string }> {
         const deadline = Date.now() + CLICK_HIT_TEST_TIMEOUT_MS
         let blocker = 'unknown'
+        await control.scrollIntoViewIfNeeded({ timeout: browserTimeout(this.bot, 'optional') }).catch(() => undefined)
         while (Date.now() < deadline) {
             this.bot.signal.throwIfAborted()
-            const result = await control
+            const local = await control
                 .evaluate(element => {
                     const rect = element.getBoundingClientRect()
-                    if (rect.width <= 0 || rect.height <= 0) return { ready: false, blocker: 'target-not-rendered' }
-                    const hit = element.ownerDocument.elementFromPoint(
-                        rect.left + rect.width / 2,
-                        rect.top + rect.height / 2
-                    )
-                    const ready = hit !== null && (hit === element || element.contains(hit))
-                    if (ready) return { ready: true, blocker: 'none' }
-                    if (!(hit instanceof Element)) return { ready: false, blocker: 'no-hit-target' }
-                    const classes =
-                        typeof hit.className === 'string' ? hit.className.trim().split(/\s+/).slice(0, 4) : []
-                    const identity = [
-                        hit.tagName.toLowerCase(),
-                        hit.id ? `#${hit.id}` : '',
-                        ...classes.map(name => `.${name}`)
-                    ]
-                        .filter(Boolean)
-                        .join('')
-                    return { ready: false, blocker: identity || hit.tagName.toLowerCase() }
+                    if (rect.width <= 0 || rect.height <= 0)
+                        return { ready: false, blocker: 'target-not-rendered', x: 0, y: 0 }
+                    const x = rect.left + rect.width / 2
+                    const y = rect.top + rect.height / 2
+                    const hit = element.ownerDocument.elementFromPoint(x, y)
+                    if (hit === element || (hit !== null && element.contains(hit)))
+                        return { ready: true, blocker: 'none', x, y }
+                    const identity = (node: Element | null): string => {
+                        if (!node) return 'no-hit-target'
+                        const classes =
+                            typeof node.className === 'string' ? node.className.trim().split(/\s+/).slice(0, 4) : []
+                        return [
+                            node.tagName.toLowerCase(),
+                            node.id ? `#${node.id}` : '',
+                            ...classes.map(name => `.${name}`)
+                        ]
+                            .filter(Boolean)
+                            .join('')
+                    }
+                    return { ready: false, blocker: identity(hit), x, y }
                 })
-                .catch(() => ({ ready: false, blocker: 'target-detached' }))
-            if (result.ready) return result
-            blocker = result.blocker
+                .catch(() => ({ ready: false, blocker: 'target-detached', x: 0, y: 0 }))
+            if (!local.ready) {
+                blocker = local.blocker
+                await this.bot.utils.wait(CLICK_HIT_TEST_INTERVAL_MS)
+                continue
+            }
+
+            let point = { x: local.x, y: local.y }
+            let child = frame
+            let parentBlocked = false
+            while (child.parentFrame()) {
+                const parent = child.parentFrame()!
+                const owner = await child.frameElement().catch(() => null)
+                if (!owner) {
+                    blocker = 'frame-owner-unavailable'
+                    parentBlocked = true
+                    break
+                }
+                const hit = await owner
+                    .evaluate((element, childPoint) => {
+                        if (!(element instanceof HTMLIFrameElement) || !element.ownerDocument)
+                            return { ready: false, blocker: 'frame-owner-not-iframe', x: 0, y: 0 }
+                        const rect = element.getBoundingClientRect()
+                        const scaleX = rect.width / Math.max(element.offsetWidth, 1)
+                        const scaleY = rect.height / Math.max(element.offsetHeight, 1)
+                        const x = rect.left + (element.clientLeft + childPoint.x) * scaleX
+                        const y = rect.top + (element.clientTop + childPoint.y) * scaleY
+                        const node = element.ownerDocument.elementFromPoint(x, y)
+                        const ready = node === element
+                        const classes =
+                            node && typeof node.className === 'string'
+                                ? node.className.trim().split(/\s+/).slice(0, 4)
+                                : []
+                        const blocker = node
+                            ? [
+                                  node.tagName.toLowerCase(),
+                                  node.id ? `#${node.id}` : '',
+                                  ...classes.map(name => `.${name}`)
+                              ]
+                                  .filter(Boolean)
+                                  .join('')
+                            : 'no-hit-target'
+                        return { ready, blocker: ready ? 'none' : blocker, x, y }
+                    }, point)
+                    .catch(() => ({ ready: false, blocker: 'parent-frame-hit-test-failed', x: 0, y: 0 }))
+                if (!hit.ready) {
+                    blocker = `${parent === frame.page().mainFrame() ? 'top-frame' : 'parent-frame'}:${hit.blocker}`
+                    parentBlocked = true
+                    break
+                }
+                point = { x: hit.x, y: hit.y }
+                child = parent
+            }
+            if (!parentBlocked) return { ready: true, blocker: 'none' }
             await this.bot.utils.wait(CLICK_HIT_TEST_INTERVAL_MS)
         }
         return { ready: false, blocker }
