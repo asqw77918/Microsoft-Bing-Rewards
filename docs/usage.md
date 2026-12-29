@@ -318,7 +318,7 @@ Bonus claims are submitted only when a positive claimable total is known. Browse
 `/earn` and `/dashboard` fallbacks; controls that still match ambiguously are left untouched.
 Outlook Rewards（Outlook 邮箱奖励）只打开 Outlook 网页版的「积分商城」，处理标题含 Outlook 的探索分组（中英文界面均按结构识别）。
 每轮最多点击 3 张卡片，每张最多尝试 3 次；每次点击后返回 Outlook 等待 2.5 秒检查状态，仍未完成就重试，三次后跳过。
-卡片可链接到任意 HTTPS 域名。点击本身触发奖励，不需要播放视频或等待观看时长。点击前会在卡片所在 frame 及其所有父 frame 检查实际命中点，最多等待 5 秒；仍被遮挡则记录拦截层并按该卡重试上限处理，不强制穿透遮罩。打开带 Outlook 设置界面的任务后，会在检查完成状态后按 Escape 关闭该设置面板，再继续下一张卡片。
+卡片可链接到任意 HTTPS 域名。点击本身触发奖励，不需要播放视频或等待观看时长。点击前会在卡片所在 frame 及其所有父 frame 检查实际命中点，最多等待 5 秒；仍被遮挡则记录拦截层并按该卡重试上限处理，不强制穿透遮罩。打开带 Outlook 设置界面的任务后，会立即按“关闭设置”按钮（失败时退回使用 Escape）关闭该面板，再等待并检查任务状态。
 浏览器模式在 `/earn` 任务之后执行；API 模式会临时打开桌面浏览器。邮箱需要交互式登录时会记录 `outlook-login-required`。
 
 Inside `activities`:

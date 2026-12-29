@@ -14,6 +14,10 @@ const POST_CLICK_WAIT_MS = 2500
 const CLICK_HIT_TEST_TIMEOUT_MS = 5000
 const CLICK_HIT_TEST_INTERVAL_MS = 250
 const CLICK_ACTION_TIMEOUT_MS = 5000
+const SETTINGS_APPEAR_TIMEOUT_MS = 1500
+const SETTINGS_CLOSE_SETTLE_MS = 300
+const SETTINGS_CLOSE =
+    'button[aria-label="关闭设置"], button[title="关闭设置"], button[aria-label="Close settings"], button[title="Close settings"]'
 const CARD = 'div.rounded-cornerCardDefault:has(.text-globalBody2Strong):has(.rounded-cornerCircular p.text-metadata)'
 const CONTROL = 'a[href], button, [role="button"], [role="link"]'
 const DISABLED = '[aria-disabled="true"], [inert], [disabled], [data-disabled], [download]'
@@ -72,7 +76,7 @@ export class OutlookRewards extends BaseActivity {
             this.bot.logger.info(false, TAG, `Outlook 原生任务组已打开 | progress=${current.progress ?? 'unknown'}%`)
             while (processedCards < MAX_CARDS) {
                 signal.throwIfAborted()
-                await this.dismissSettingsPanel(page)
+                await this.closeSettingsPanel(page)
                 const cards = await this.readCards(current.panel)
                 const next = cards.find(card => !card.complete && (attempts.get(card.key) ?? 0) < MAX_ATTEMPTS_PER_CARD)
                 if (!next) break
@@ -87,6 +91,7 @@ export class OutlookRewards extends BaseActivity {
                     TAG,
                     `点击 Outlook 任务卡 | title=${JSON.stringify(next.key)} | attempt=${attempt}/${MAX_ATTEMPTS_PER_CARD}`
                 )
+                let clicked = false
                 try {
                     if (!(await this.canClick(next))) {
                         this.bot.logger.warn(false, TAG, `任务卡没有可点击控件 | title=${JSON.stringify(next.key)}`)
@@ -105,6 +110,7 @@ export class OutlookRewards extends BaseActivity {
                             await next.control.click({
                                 timeout: Math.min(browserTimeout(this.bot, 'optional'), CLICK_ACTION_TIMEOUT_MS)
                             })
+                            clicked = true
                             await this.bot.utils.wait(POPUP_SETTLE_MS)
                         } catch (error) {
                             this.bot.logger.warn(
@@ -118,6 +124,7 @@ export class OutlookRewards extends BaseActivity {
                     page.off('popup', onPopup)
                     await Promise.allSettled([...popups].map(popup => popup.close()))
                 }
+                if (clicked) await this.closeSettingsPanel(page, true)
                 if (page.url() !== mailUrl) {
                     await page
                         .goBack({ waitUntil: 'domcontentloaded', timeout: browserTimeout(this.bot, 'optional') })
@@ -317,42 +324,33 @@ export class OutlookRewards extends BaseActivity {
         return { panel, progress: info.percent, page: frame.page(), frame }
     }
 
-    private async dismissSettingsPanel(page: Page): Promise<void> {
-        for (const frame of page.frames()) {
-            const settingsOpen = await frame
-                .evaluate(() => {
-                    const visible = (element: Element): boolean => {
-                        const style = getComputedStyle(element)
-                        const rect = element.getBoundingClientRect()
-                        return (
-                            style.display !== 'none' &&
-                            style.visibility !== 'hidden' &&
-                            rect.width > 1 &&
-                            rect.height > 1
-                        )
-                    }
-                    const heading = [...document.querySelectorAll('h1,h2,h3,[role="heading"]')].some(
-                        element => visible(element) && /^(?:settings|设置)$/i.test((element.textContent ?? '').trim())
-                    )
-                    const activeOverlay = [...document.querySelectorAll('#fluent-default-layer-host .ms-Overlay')].some(
-                        element => {
-                            const style = getComputedStyle(element)
-                            return visible(element) && style.pointerEvents !== 'none'
-                        }
-                    )
-                    return heading && activeOverlay
-                })
-                .catch(() => false)
-            if (!settingsOpen) continue
+    private async closeSettingsPanel(page: Page, waitForAppearance = false): Promise<boolean> {
+        const close = page.locator(SETTINGS_CLOSE).filter({ visible: true }).first()
+        const appeared = waitForAppearance
+            ? await close.waitFor({ state: 'visible', timeout: SETTINGS_APPEAR_TIMEOUT_MS }).then(
+                  () => true,
+                  () => false
+              )
+            : await close.isVisible().catch(() => false)
+        if (!appeared) return false
 
-            this.bot.logger.info(false, TAG, '检测到 Outlook 设置任务窗口，按 Escape 返回 Rewards 面板')
-            await frame
-                .page()
-                .keyboard.press('Escape')
-                .catch(() => undefined)
-            await this.bot.utils.wait(POPUP_SETTLE_MS)
-            return
+        this.bot.logger.info(false, TAG, '检测到 Outlook 设置任务窗口，点击“关闭设置”返回 Rewards 面板')
+        const clicked = await close.click({ timeout: browserTimeout(this.bot, 'optional') }).then(
+            () => true,
+            () => false
+        )
+        if (!clicked) {
+            await page.keyboard.press('Escape').catch(() => undefined)
         }
+        await this.bot.utils.wait(SETTINGS_CLOSE_SETTLE_MS)
+        let stillVisible = await close.isVisible().catch(() => false)
+        if (stillVisible) {
+            await page.keyboard.press('Escape').catch(() => undefined)
+            await this.bot.utils.wait(SETTINGS_CLOSE_SETTLE_MS)
+            stillVisible = await close.isVisible().catch(() => false)
+        }
+        if (stillVisible) this.bot.logger.warn(false, TAG, 'Outlook 设置任务窗口关闭失败')
+        return !stillVisible
     }
 
     private async waitForCardHitTarget(control: Locator, frame: Frame): Promise<{ ready: boolean; blocker: string }> {
