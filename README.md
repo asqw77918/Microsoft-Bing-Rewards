@@ -20,6 +20,33 @@
 
 具体活动因账户和地区而异。本分支为 v5 版本；更早的版本仍可在 [v3](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v3) 和 [v4](https://github.com/TheNetsky/Microsoft-Rewards-Script/tree/v4) 分支获取。
 
+## 近期更新（中文说明）
+
+当前版本为 **v5.1.7**。近期主要更新集中在 Outlook 网页版 Microsoft Rewards 任务：
+
+- **v5.1.7：完善 Outlook 设置任务收尾**
+    - 任务卡点击成功后，检测 Outlook 设置页面是否打开。
+    - 优先点击带有 `aria-label="关闭设置"` 或 `title="关闭设置"` 的关闭按钮；按钮点击失败时使用 `Escape` 作为备用方式。
+    - 关闭设置面板后再等待并检查任务完成状态，避免设置遮罩阻塞后续卡片。
+- **v5.1.6：修复跨 iframe 的点击命中检测**
+    - Rewards 卡片位于跨域 iframe 时，沿 iframe 父级逐层换算卡片坐标。
+    - 同时检查 Outlook 顶层页面的遮罩和浮层，避免误判为可点击后被 Fluent 层拦截。
+- **v5.1.5：增加 Fluent 遮罩保护**
+    - 点击前检查卡片中心的实际命中元素。
+    - 临时遮罩最多等待 5 秒；持续遮挡时记录拦截元素并按卡片重试上限处理，不使用强制点击穿透遮罩。
+- **v5.1.4：增强中英文及多 frame 兼容性**
+    - Rewards 分组识别不再依赖固定中文标题，按页面结构和 Outlook 标识识别中英文界面。
+    - 增加面板加载等待和重试，支持 Rewards 内容出现在 iframe 或新页面中。
+- **v5.1.3：重构 Outlook Rewards 任务流程**
+    - 只处理 Outlook「在 Outlook 中探索」分组，不处理「在必应上浏览」分组。
+    - 每轮最多处理 3 张卡片，每张最多尝试 3 次；点击后返回 Outlook 等待并检查完成状态。
+    - 允许任务卡跳转到任意 HTTPS 外链；任务以点击触发奖励，不要求播放视频或等待观看时长。
+- **v5.1.2：发布 Outlook Rewards worker**
+    - 新增 `workers.doOutlookRewards` 配置项及 `CONFIG_WORKER_OUTLOOK_REWARDS` 环境变量。
+    - 支持浏览器模式和 API 模式下临时打开桌面浏览器执行 Outlook Rewards 任务。
+
+启用方式：在 `config.json` 中设置 `workers.doOutlookRewards` 为 `true`，或设置环境变量 `CONFIG_WORKER_OUTLOOK_REWARDS=true`。详细配置和 Docker 使用方法见[安装与使用](docs/usage.md)。
+
 ## 文档
 
 - [安装与使用](docs/usage.md) —— 本地、Nix 和 Docker 安装，账户配置、设置、命令和故障排查。
