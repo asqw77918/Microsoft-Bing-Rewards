@@ -3,9 +3,24 @@ import { browserTimeout } from '../../../browser/BrowserTiming'
 import { isBrowserPageCrashed, isBrowserPageCrashError } from '../../../browser/BrowserPageHealth'
 import { URLs } from '../../../constants/urls'
 import { BaseActivity } from '../../shared/activities/BaseActivity'
-import { bingSearchBox, humanPreFocusPauseMs, humanType, submitSearch } from './HumanTyping'
+import {
+    BingSearchBlockedError,
+    bingSearchBlockReason,
+    bingSearchBox,
+    humanPreFocusPauseMs,
+    humanType,
+    submitSearch
+} from './HumanTyping'
 
 const MAX_QUERY_ATTEMPTS = 5
+const SEARCH_SUBMIT_TIMEOUT_MS = 20000
+
+function assertSearchNotBlocked(page: Page, status?: number): void {
+    const reason = bingSearchBlockReason(page.url())
+    if (reason) throw new BingSearchBlockedError(reason)
+    if (status !== undefined && [401, 403, 429].includes(status))
+        throw new BingSearchBlockedError(`Bing search returned HTTP ${status}`)
+}
 
 export class BingSearchPage extends BaseActivity {
     async submit(
@@ -26,11 +41,19 @@ export class BingSearchPage extends BaseActivity {
                 await this.prepare(page)
                 await this.bot.utils.wait(humanPreFocusPauseMs())
                 const searchBox = await humanType(page, query, browserTimeout(this.bot), this.bot.signal)
-                await submitSearch(page, query, searchBox, browserTimeout(this.bot, 'navigation'), this.bot.signal)
+                await submitSearch(
+                    page,
+                    query,
+                    searchBox,
+                    Math.min(browserTimeout(this.bot), SEARCH_SUBMIT_TIMEOUT_MS),
+                    this.bot.signal
+                )
                 return page
             } catch (error) {
                 this.bot.signal.throwIfAborted()
+                if (error instanceof BingSearchBlockedError) throw error
                 const crashed = isBrowserPageCrashed(page) || isBrowserPageCrashError(error)
+                if (!crashed && !page.isClosed()) assertSearchNotBlocked(page)
                 const retry = attempt < maxAttempts && !page.isClosed() && (!crashed || Boolean(replaceCrashedPage))
                 const message = (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0]
                 const recovery = crashed ? 'replacing crashed Bing tab' : 'reloading Bing'
@@ -54,7 +77,7 @@ export class BingSearchPage extends BaseActivity {
                 else
                     await this.recover(page).catch(recoveryError => {
                         this.bot.signal.throwIfAborted()
-                        if (page.isClosed()) throw recoveryError
+                        if (page.isClosed() || recoveryError instanceof BingSearchBlockedError) throw recoveryError
                         this.bot.logger.debug(
                             isMobile,
                             'SEARCH-DETAIL',
@@ -69,11 +92,14 @@ export class BingSearchPage extends BaseActivity {
 
     private async prepare(page: Page): Promise<void> {
         await page.bringToFront()
+        assertSearchNotBlocked(page)
         const current = new URL(page.url())
         if (current.origin !== URLs.bing.origin || !['/', '/search'].includes(current.pathname)) {
             await this.open(page)
         }
+        assertSearchNotBlocked(page)
         await this.bot.browser.utils.dismissMessages(page)
+        assertSearchNotBlocked(page)
         await bingSearchBox(page).waitFor({ state: 'visible', timeout: browserTimeout(this.bot) })
     }
 
@@ -84,19 +110,24 @@ export class BingSearchPage extends BaseActivity {
             return
         }
         try {
-            await page.reload({ waitUntil: 'domcontentloaded', timeout: browserTimeout(this.bot, 'navigation') })
+            const response = await page.reload({
+                waitUntil: 'domcontentloaded',
+                timeout: Math.min(browserTimeout(this.bot, 'navigation'), SEARCH_SUBMIT_TIMEOUT_MS)
+            })
+            assertSearchNotBlocked(page, response?.status())
         } catch (error) {
             this.bot.signal.throwIfAborted()
-            if (page.isClosed()) throw error
+            if (page.isClosed() || error instanceof BingSearchBlockedError) throw error
             this.bot.logger.debug(this.bot.isMobile, 'SEARCH-DETAIL', `Bing reload 失败 | ${String(error)}`)
             await this.open(page)
         }
     }
 
     async open(page: Page): Promise<void> {
-        await page.goto(URLs.bing.origin, {
+        const response = await page.goto(URLs.bing.origin, {
             waitUntil: 'domcontentloaded',
-            timeout: browserTimeout(this.bot, 'navigation')
+            timeout: Math.min(browserTimeout(this.bot, 'navigation'), SEARCH_SUBMIT_TIMEOUT_MS)
         })
+        assertSearchNotBlocked(page, response?.status())
     }
 }

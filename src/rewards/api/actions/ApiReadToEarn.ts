@@ -5,6 +5,7 @@ import { BaseActivity } from '../../shared/activities/BaseActivity'
 import { activityFailure, activityResult, type ActivityResult } from '../../shared/ActivityResult'
 import { pointValue } from '../../shared/PointAccounting'
 import { logReadToEarnCredit, logReadToEarnRetry, readToEarnSkippedMessage } from '../../../logging/ReadToEarnLog'
+import { isTerminalHttpError } from '../../../network/HttpError'
 
 const MAX_READ_REPORTS_PER_RUN = 20
 
@@ -79,12 +80,47 @@ export class ApiReadToEarn extends BaseActivity {
                 refreshed = findAppPromotion(dashboard.response.promotions, before)
             } catch (error) {
                 this.bot.signal.throwIfAborted()
+                if (isTerminalHttpError(error)) throw error
                 this.bot.logger.debug(
                     this.bot.isMobile,
                     'READ-TO-EARN',
                     `Read to Earn refresh unavailable | report=${report}` +
                         ` | message=${error instanceof Error ? error.message : String(error)}`
                 )
+            }
+
+            const samePointMax = () =>
+                refreshed !== undefined &&
+                pointValue(before.attributes.pointmax) !== null &&
+                pointValue(before.attributes.pointmax) === pointValue(refreshed.attributes.pointmax)
+            let afterProgress = refreshed ? pointValue(refreshed.attributes.pointprogress) : null
+            if (
+                verified.status !== 'confirmed' &&
+                !(
+                    samePointMax() &&
+                    beforeProgress !== null &&
+                    afterProgress !== null &&
+                    afterProgress > beforeProgress
+                ) &&
+                !(refreshed && isAppPromotionComplete(refreshed))
+            ) {
+                await this.bot.utils.wait(4000)
+                this.bot.signal.throwIfAborted()
+                try {
+                    const dashboard = await this.bot.appPlatform.getDashboard()
+                    currentBalance = dashboard.response.balance
+                    this.bot.userData.currentPoints = currentBalance
+                    refreshed = findAppPromotion(dashboard.response.promotions, before)
+                    afterProgress = refreshed ? pointValue(refreshed.attributes.pointprogress) : null
+                } catch (error) {
+                    this.bot.signal.throwIfAborted()
+                    if (isTerminalHttpError(error)) throw error
+                    this.bot.logger.debug(
+                        this.bot.isMobile,
+                        'READ-TO-EARN',
+                        'Delayed read-only verification unavailable'
+                    )
+                }
             }
 
             if (!refreshed) {
@@ -107,8 +143,8 @@ export class ApiReadToEarn extends BaseActivity {
             }
 
             current = refreshed
-            const afterProgress = pointValue(current.attributes.pointprogress)
-            const progressChanged = beforeProgress !== null && afterProgress !== null && afterProgress > beforeProgress
+            const progressChanged =
+                samePointMax() && beforeProgress !== null && afterProgress !== null && afterProgress > beforeProgress
             const progressed = progressChanged || verified.status === 'confirmed'
 
             if (progressed) reportsAccepted++

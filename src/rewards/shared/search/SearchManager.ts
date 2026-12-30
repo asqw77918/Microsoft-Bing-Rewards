@@ -1,6 +1,6 @@
 import { activityResult, activityFailure } from '../ActivityResult'
 import type { BotContext } from '../../../core/BotContext'
-import { executionContext } from '../../../core/ExecutionContext'
+import { executionContext, getCurrentContext } from '../../../core/ExecutionContext'
 import type { Account } from '../../../core/Account'
 import { SearchProgress, type SearchQuota } from './SearchProgress'
 import type { RewardsState } from '../../types/RewardsState'
@@ -41,14 +41,19 @@ export class SearchManager {
             ['mobile-search-quota', this.bot.config.workers.doMobileSearch, quotas.mobile.available],
             ['desktop-search-quota', this.bot.config.workers.doDesktopSearch, desktopQuota.available]
         ] as const) {
-            if (enabled)
-                this.bot.recordActivity(
-                    name,
-                    activityResult(
-                        available ? 'confirmed' : 'unconfirmed',
-                        available ? 'quota-available' : 'quota-unavailable'
+            if (enabled) {
+                const record = () =>
+                    this.bot.recordActivity(
+                        name,
+                        activityResult(
+                            available ? 'confirmed' : 'unconfirmed',
+                            available ? 'quota-available' : 'quota-unavailable'
+                        )
                     )
-                )
+                const context = getCurrentContext()
+                if (context) executionContext.run({ ...context, isMobile: false }, record)
+                else record()
+            }
         }
 
         this.bot.logger.debug(

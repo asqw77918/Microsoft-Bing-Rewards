@@ -1,5 +1,5 @@
 import { waitBeforeSearch } from '../../shared/search/SearchDelay'
-import { activityFailure, activityResult } from '../../shared/ActivityResult'
+import { activityResult } from '../../shared/ActivityResult'
 import { browserTimeout } from '../../../browser/BrowserTiming'
 import { BrowserTaskPage } from '../../../browser/BrowserTaskPage'
 import { isBrowserPageCrashed, onBrowserPageCrash } from '../../../browser/BrowserPageHealth'
@@ -43,41 +43,36 @@ export class BrowserSearch extends BaseActivity {
         this.bot.logger.info(isMobile, 'SEARCH-BING', `Starting Bing searches | currentBalance=${startBalance}`)
 
         const tracker = new PointsTracker(this.bot, isMobile)
-        try {
-            const stats = await this.runSearchSession(page, isMobile, tracker)
+        const stats = await this.runSearchSession(page, isMobile, tracker)
 
-            if (stats.performed >= tracker.maxSearches && !tracker.done()) {
-                this.bot.logger.warn(
-                    isMobile,
-                    tracker.context,
-                    `Hit the ${tracker.maxSearches}-search ceiling with points still missing | ${tracker.progress()}`
-                )
-            }
-
-            this.bot.logger[tracker.done() || (stats.totalGained ?? 0) > 0 ? 'success' : 'info'](
+        if (stats.performed >= tracker.maxSearches && !tracker.done()) {
+            this.bot.logger.warn(
                 isMobile,
                 tracker.context,
-                `${tracker.done() ? 'Completed' : 'Stopped'} Bing searches | pointsGained=${stats.totalGained ?? 'unknown'} | currentBalance=${this.bot.userData.currentPoints} | previousBalance=${startBalance} | searches=${stats.performed} | ${tracker.progress()}`
+                `Hit the ${tracker.maxSearches}-search ceiling with points still missing | ${tracker.progress()}`
             )
-            const completed = tracker.quotaComplete() || (tracker.zeroPointRun && stats.performed > 0)
-            this.bot.recordActivity(
-                'search',
-                activityResult(
-                    completed ? 'confirmed' : 'unconfirmed',
-                    tracker.zeroPointRun && completed
-                        ? 'bounded-zero-point-run'
-                        : completed
-                          ? 'quota-complete'
-                          : 'quota-incomplete',
-                    undefined,
-                    stats.totalGained
-                )
-            )
-            return stats.totalGained
-        } catch (error) {
-            this.bot.recordActivity('search', activityFailure(error))
-            throw error
         }
+
+        this.bot.logger[tracker.done() || (stats.totalGained ?? 0) > 0 ? 'success' : 'info'](
+            isMobile,
+            tracker.context,
+            `${tracker.done() ? 'Completed' : 'Stopped'} Bing searches | pointsGained=${stats.totalGained ?? 'unknown'} | currentBalance=${this.bot.userData.currentPoints} | previousBalance=${startBalance} | searches=${stats.performed} | ${tracker.progress()}`
+        )
+        const completed = tracker.quotaComplete() || (tracker.zeroPointRun && stats.performed > 0)
+        this.bot.recordActivity(
+            'search',
+            activityResult(
+                completed ? 'confirmed' : 'unconfirmed',
+                tracker.zeroPointRun && completed
+                    ? 'bounded-zero-point-run'
+                    : completed
+                      ? 'quota-complete'
+                      : 'quota-incomplete',
+                undefined,
+                stats.totalGained
+            )
+        )
+        return stats.totalGained
     }
 
     async searchBonus(page: Page): Promise<number | null> {

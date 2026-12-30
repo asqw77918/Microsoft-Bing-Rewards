@@ -42,6 +42,8 @@ export class ApiWorkflow implements AccountWorkflow {
 
         try {
             const initialSearches = await this.bot.searchManager.planSearches(data)
+            if (workers.doMobileSearch && !initialSearches.mobileQuotaKnown) mobilePoints = null
+            if (workers.doDesktopSearch && !initialSearches.desktopQuotaKnown) desktopPoints = null
             const mobileSearch =
                 workers.doMobileSearch && (!initialSearches.mobileQuotaKnown || initialSearches.doMobile)
             const mobileNeeded =
@@ -88,6 +90,8 @@ export class ApiWorkflow implements AccountWorkflow {
                 await this.runDesktopTasks(account, taskData)
             }
             const desktopSearches = await this.bot.searchManager.planSearches()
+            if (workers.doDesktopSearch && !desktopSearches.desktopQuotaKnown) desktopPoints = null
+            else if (!desktopSearches.doDesktop) desktopPoints = 0
 
             const desktopWork = async (): Promise<void> => {
                 if (desktopSearches.doDesktop) desktopPoints = await this.bot.searchManager.searchDesktop(account)
@@ -103,6 +107,7 @@ export class ApiWorkflow implements AccountWorkflow {
                     if (workers.doPunchCards) await this.bot.activities.runMobilePunchCards(mobileData)
                     const mobileSearches = await this.bot.searchManager.planSearches(mobileData)
                     if (mobileSearches.doMobile) mobilePoints = await this.bot.searchManager.searchMobile(account)
+                    else mobilePoints = workers.doMobileSearch && !mobileSearches.mobileQuotaKnown ? null : 0
                     if (doBonus) bonusPoints = await this.bot.searchManager.bonusMobile(account)
                 })
 

@@ -54,6 +54,8 @@ export class BrowserWorkflow implements AccountWorkflow {
             this.edgeBrowsing.start(initialData)
             const taskData = await this.runWebTasks(initialData)
             const plan = await this.plan(taskData)
+            if (workers.doMobileSearch && !plan.mobileQuotaKnown) mobile.mobilePoints = null
+            if (workers.doDesktopSearch && !plan.desktopQuotaKnown) desktopPoints = null
             this.bot.logger.debug(
                 'main',
                 'BROWSER-MODE',
@@ -89,6 +91,9 @@ export class BrowserWorkflow implements AccountWorkflow {
                 await runDesktop()
                 const afterDesktop = await this.finishPhase()
                 const mobilePlan = await this.plan(afterDesktop)
+                if (workers.doMobileSearch && !mobilePlan.mobileQuotaKnown) mobile.mobilePoints = null
+                if (workers.doMobileSearch && mobilePlan.mobileQuotaKnown && !mobilePlan.doMobile)
+                    mobile.mobilePoints = 0
                 finalPoints = afterDesktop.dashboard.userStatus.availablePoints
                 if (!mobilePlan.needsMobileSession) {
                     if (this.edgeBrowsing.running || apiReportPoints !== undefined) {
@@ -153,7 +158,11 @@ export class BrowserWorkflow implements AccountWorkflow {
                 await this.runWebTasks(data)
                 const searches = await this.plan()
                 const result: MobileResult = {
-                    mobilePoints: searches.doMobile ? await this.bot.searchManager.searchMobile(account) : 0,
+                    mobilePoints: searches.doMobile
+                        ? await this.bot.searchManager.searchMobile(account)
+                        : this.bot.config.workers.doMobileSearch && !searches.mobileQuotaKnown
+                          ? null
+                          : 0,
                     bonusPoints: searches.doBonusSearches ? await this.bot.searchManager.bonusMobile(account) : 0
                 }
                 await finish?.()
